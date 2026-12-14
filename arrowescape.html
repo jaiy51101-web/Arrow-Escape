@@ -1,0 +1,3997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Arrow Escape — Tap Away Arrows</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================= */
+    :root {
+      --bg-backdrop: #e2e8f0;
+      --bg-app: #f6f8fc;
+      --bg-board: #ffffff;
+      --navy: #152347;
+      --navy-hover: #253b73;
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --blue-light: #eff6ff;
+      --coral: #ef4444;
+      --coral-light: #fef2f2;
+      --blocker-tint: #f97316;
+      --green: #10b981;
+      --green-light: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-light: #fffbeb;
+      --purple: #7c3aed;
+      --purple-light: #f5f3ff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 9999px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg-backdrop);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       APP SHELL (PORTRAIT PHONE FRAME ON DESKTOP, FULL-BLEED ON MOBILE)
+       ========================================================================= */
+    .viewport-wrapper {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 880px;
+      background: var(--bg-app);
+      border-radius: 32px;
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 480px) {
+      .viewport-wrapper {
+        padding: 0;
+      }
+      .app-shell {
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* =========================================================================
+       SCREENS & TRANSITIONS
+       ========================================================================= */
+    .screens-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 1;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+      z-index: 2;
+    }
+
+    /* =========================================================================
+       BUTTONS & COMMON CONTROLS
+       ========================================================================= */
+    button {
+      font-family: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--blue-bright) 0%, var(--blue) 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 15px 24px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 15px;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-danger {
+      background: var(--coral-light);
+      color: var(--coral);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid #fecaca;
+      width: 100%;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+
+    .icon-btn:hover {
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+
+    /* =========================================================================
+       MAIN MENU SCREEN
+       ========================================================================= */
+    .menu-screen {
+      justify-content: space-between;
+      align-items: center;
+      padding: 40px 28px 32px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 18%, #ffffff 0%, #f6f8fc 68%);
+    }
+
+    .menu-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .emblem-card {
+      width: 104px;
+      height: 104px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #2563eb 0%, #152347 100%);
+      box-shadow: 0 14px 32px rgba(21, 35, 71, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .emblem-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 55%);
+    }
+
+    .menu-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--navy);
+      text-transform: uppercase;
+    }
+
+    .menu-tagline {
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .menu-progress-pill {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .menu-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .menu-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .menu-footer {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* =========================================================================
+       LEVEL SELECT SCREEN
+       ========================================================================= */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 10px;
+      flex-shrink: 0;
+    }
+
+    .top-nav-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .tier-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 0 20px 10px;
+      flex-shrink: 0;
+    }
+
+    .tier-tab {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: var(--radius-full);
+      background: #ffffff;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .tier-tab.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .levels-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 20px 28px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tier-section {
+      margin-bottom: 22px;
+    }
+
+    .tier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .tier-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tier-easy { background: var(--green-light); color: #059669; }
+    .tier-normal { background: var(--blue-light); color: var(--blue); }
+    .tier-hard { background: var(--amber-light); color: #d97706; }
+    .tier-expert { background: var(--purple-light); color: var(--purple); }
+
+    .tier-range {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .level-card {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .level-card.completed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #065f46;
+    }
+
+    .level-card.current {
+      background: var(--blue-light);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      color: var(--blue);
+    }
+
+    .level-card.locked {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+
+    .level-status-icon {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       GAMEPLAY SCREEN
+       ========================================================================= */
+    .game-screen {
+      padding: 12px 18px 20px;
+      justify-content: space-between;
+    }
+
+    .game-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .game-top-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    .game-header {
+      text-align: center;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .game-brand-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .game-level-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .game-info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0 8px;
+      padding: 8px 14px;
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+      flex-shrink: 0;
+    }
+
+    .arrow-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      min-width: 58px;
+    }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .heart-icon {
+      width: 22px;
+      height: 22px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .heart-icon.lost {
+      opacity: 0.22;
+      transform: scale(0.82);
+    }
+
+    .heart-icon.pop-loss {
+      animation: heartLoss 0.35s ease;
+    }
+
+    @keyframes heartLoss {
+      0% { transform: scale(1.25); }
+      50% { transform: scale(0.7); }
+      100% { transform: scale(0.82); }
+    }
+
+    .diff-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      min-width: 66px;
+      text-align: center;
+    }
+
+    /* Debug Overlay Bar */
+    .debug-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .debug-bar.visible {
+      display: flex;
+    }
+
+    .debug-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      line-height: 1.3;
+    }
+
+    .debug-btns {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .debug-step-btn {
+      background: var(--blue);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .debug-auto-btn {
+      background: #10b981;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    /* Puzzle Board Container */
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .board-card {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 1;
+      background: var(--bg-board);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md), inset 0 0 0 1px rgba(226, 232, 240, 0.8);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: default;
+    }
+
+    /* Subtle Toast Notification */
+    .toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-full);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.coral {
+      background: rgba(239, 68, 68, 0.94);
+    }
+
+    /* Bottom Action Buttons */
+    .game-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 12px 0 8px;
+      flex-shrink: 0;
+    }
+
+    .fab-btn {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: var(--radius-full);
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: var(--shadow-md);
+      border: 1.5px solid var(--border);
+    }
+
+    .fab-btn:hover:not(:disabled) {
+      border-color: var(--blue-bright);
+      color: var(--blue);
+    }
+
+    .fab-btn.active-toggle {
+      background: var(--blue-light);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .fab-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: var(--radius-full);
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    }
+
+    /* =========================================================================
+       LEVEL COMPLETE SCREEN
+       ========================================================================= */
+    .complete-screen {
+      background: radial-gradient(circle at 50% 42%, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+      color: #ffffff;
+      align-items: center;
+      justify-content: space-between;
+      padding: 44px 28px 34px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .rays-bg {
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      top: -50%;
+      left: -50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0.08) 0deg 12deg,
+        transparent 12deg 24deg
+      );
+      animation: rotateRays 28s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes rotateRays {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .complete-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .complete-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+    }
+
+    .complete-subtitle {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .preview-card {
+      width: 220px;
+      height: 220px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0;
+    }
+
+    #previewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .complete-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 16px;
+      padding: 16px 24px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+      width: 100%;
+    }
+
+    .btn-ghost-white {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      width: 100%;
+    }
+
+    /* =========================================================================
+       MODALS (TUTORIAL, SETTINGS, GAME OVER, CONFIRM)
+       ========================================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+      max-height: 90%;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .modal-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    /* Settings rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .setting-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .setting-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background: #cbd5e1;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch.on {
+      background: var(--blue);
+    }
+
+    .switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+      transition: transform 0.2s ease;
+    }
+
+    .switch.on .switch-knob {
+      transform: translateX(20px);
+    }
+
+    .settings-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .validation-output {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--navy);
+      line-height: 1.45;
+      display: none;
+    }
+
+    .validation-output.show {
+      display: block;
+    }
+
+    /* Tutorial Visual */
+    .tut-visual {
+      width: 100%;
+      height: 132px;
+      background: var(--bg-app);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .tut-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .tut-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .tut-dot.active {
+      width: 22px;
+      border-radius: 4px;
+      background: var(--blue);
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       ADS SETUP: BANNER (BOTTOM), INTERSTITIAL & REWARDED OVERLAYS
+       ========================================================================= */
+    .fab-badge.ad-pill {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      padding: 0 6px;
+      height: 20px;
+      min-width: 28px;
+    }
+
+    .btn-reward {
+      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+      width: 100%;
+    }
+
+    .banner-ad-bar {
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: #f1f5f9;
+      border-top: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .banner-ad-bar.ad-hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .policy-badge-pass {
+      color: #059669;
+      font-weight: 800;
+    }
+
+    .policy-badge-warn {
+      color: #d97706;
+      font-weight: 800;
+    }
+
+    .consent-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .banner-ad-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .banner-ad-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .banner-ad-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .banner-ad-title-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ad-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      flex-shrink: 0;
+    }
+
+    .banner-ad-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .banner-ad-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .banner-ad-cta {
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 11px;
+      border-radius: var(--radius-full);
+      border: 1px solid #bfdbfe;
+      flex-shrink: 0;
+    }
+
+    /* Fullscreen Ad Overlay (Interstitial & Rewarded) */
+    .ad-overlay {
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(22px + env(safe-area-inset-bottom, 0px));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 90;
+    }
+
+    .ad-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ad-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ad-type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .ad-close-btn {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .ad-close-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .ad-stage-card {
+      width: 100%;
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ad-hero-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    }
+
+    .ad-stage-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .ad-stage-desc {
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      max-width: 280px;
+    }
+
+    .ad-unit-meta {
+      font-size: 11px;
+      color: #64748b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-all;
+    }
+
+    .ad-progress-wrap {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .ad-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .ad-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 50%, #10b981 100%);
+      transition: width 0.1s linear;
+    }
+
+    .ad-progress-label {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <div class="app-shell">
+      <div class="screens-viewport">
+
+      <!-- ===================================================================
+           1. MAIN MENU SCREEN
+           =================================================================== -->
+      <section id="screen-menu" class="screen menu-screen active">
+        <div class="menu-hero">
+          <div class="emblem-card" aria-hidden="true">
+            <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+              <path d="M16 44V24C16 20.6863 18.6863 18 22 18H46" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M39 10L49 18L39 26" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M32 48H48" stroke="#93C5FD" stroke-width="6" stroke-linecap="round"/>
+              <path d="M43 41L50 48L43 55" stroke="#93C5FD" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h1 class="menu-title">Arrow<br>Escape</h1>
+          <p class="menu-tagline">A relaxing logic puzzle</p>
+          <div id="menu-progress-pill" class="menu-progress-pill">0 / 500 Completed</div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-play-current" class="btn-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span id="btn-play-label">Play Level 1</span>
+          </button>
+          <button id="btn-open-levels" class="btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Levels
+          </button>
+          <div class="menu-sub-row">
+            <button id="btn-open-tutorial" class="btn-secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              How to Play
+            </button>
+            <button id="btn-open-settings-menu" class="btn-secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-footer">500 Hand-Tuned &amp; Solver-Verified Puzzles</div>
+      </section>
+
+      <!-- ===================================================================
+           2. LEVEL SELECT SCREEN
+           =================================================================== -->
+      <section id="screen-levels" class="screen">
+        <div class="top-nav">
+          <button id="btn-levels-back" class="icon-btn" aria-label="Back to Main Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="top-nav-title">Select Level</div>
+          <div style="width: 40px;"></div>
+        </div>
+        <div id="tier-tabs" class="tier-tabs">
+          <button class="tier-tab active" data-tier="ALL">All</button>
+          <button class="tier-tab" data-tier="Easy">Easy</button>
+          <button class="tier-tab" data-tier="Normal">Normal</button>
+          <button class="tier-tab" data-tier="Hard">Hard</button>
+          <button class="tier-tab" data-tier="Expert">Expert</button>
+        </div>
+        <div id="levels-scroll" class="levels-scroll"></div>
+      </section>
+
+      <!-- ===================================================================
+           3. GAMEPLAY SCREEN
+           =================================================================== -->
+      <section id="screen-game" class="screen game-screen">
+        <div class="game-top-bar">
+          <button id="btn-game-back" class="icon-btn" aria-label="Back to Levels">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="game-top-right">
+            <button id="btn-game-restart" class="icon-btn" aria-label="Restart Level">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button id="btn-game-settings" class="icon-btn" aria-label="Settings">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="game-header">
+          <div class="game-brand-title">Tap Away Arrows</div>
+          <div id="game-level-label" class="game-level-label">Level 1</div>
+        </div>
+
+        <div class="game-info-row">
+          <div class="arrow-counter" title="Remaining Arrows">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+            <span id="remaining-count">0</span>
+          </div>
+          <div id="hearts-row" class="hearts-row" aria-label="Lives"></div>
+          <div id="diff-pill" class="diff-pill tier-easy">Easy</div>
+        </div>
+
+        <!-- Developer / QA Debug Overlay -->
+        <div id="debug-bar" class="debug-bar">
+          <div id="debug-stats" class="debug-stats"></div>
+          <div class="debug-btns">
+            <button id="btn-debug-step" class="debug-step-btn">Step</button>
+            <button id="btn-debug-auto" class="debug-auto-btn">Auto</button>
+          </div>
+        </div>
+
+        <div class="board-stage">
+          <div class="board-card">
+            <canvas id="gameCanvas"></canvas>
+            <div id="toast" class="toast">Path is blocked</div>
+          </div>
+        </div>
+
+        <div class="game-bottom-bar">
+          <button id="btn-hint" class="fab-btn" aria-label="Watch Rewarded Ad for Hint">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+            <span id="hint-badge" class="fab-badge ad-pill">AD</span>
+          </button>
+          <button id="btn-grid-toggle" class="fab-btn" aria-label="Toggle Grid Overlay">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           4. LEVEL COMPLETE SCREEN
+           =================================================================== -->
+      <section id="screen-complete" class="screen complete-screen">
+        <div class="rays-bg"></div>
+        <canvas id="confettiCanvas"></canvas>
+        <div class="complete-content">
+          <div>
+            <h2 class="complete-title">Level Complete!</h2>
+            <p id="complete-subtitle" class="complete-subtitle">Level 1 cleared</p>
+          </div>
+          <div class="preview-card">
+            <canvas id="previewCanvas"></canvas>
+          </div>
+          <div class="complete-actions">
+            <button id="btn-next-level" class="btn-white">Next Level</button>
+            <button id="btn-complete-menu" class="btn-ghost-white">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      </div>
+
+      <!-- ===================================================================
+           PERSISTENT BOTTOM BANNER AD
+           =================================================================== -->
+      <aside id="banner-ad-bar" class="banner-ad-bar" aria-label="Advertisement Banner">
+        <div class="banner-ad-left">
+          <div id="banner-ad-icon" class="banner-ad-icon" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">⚡</div>
+          <div class="banner-ad-copy">
+            <div class="banner-ad-title-row">
+              <span class="ad-tag">AD</span>
+              <span id="banner-ad-title" class="banner-ad-title">Brain Logic Pro</span>
+            </div>
+            <div id="banner-ad-sub" class="banner-ad-sub">Sponsored • Test AdMob Banner</div>
+          </div>
+        </div>
+        <button id="banner-ad-cta" class="banner-ad-cta" type="button">Visit</button>
+      </aside>
+
+      <!-- ===================================================================
+           MODALS: TUTORIAL, SETTINGS, GAME OVER, CONFIRM
+           =================================================================== -->
+      <!-- Tutorial Modal -->
+      <div id="modal-tutorial" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">How to Play</div>
+            <button id="btn-tut-skip" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">Skip</button>
+          </div>
+          <div id="tut-visual" class="tut-visual"></div>
+          <h3 id="tut-step-title" style="font-size: 17px; font-weight: 800; color: var(--navy); margin-bottom: 6px; text-align: center;"></h3>
+          <p id="tut-step-desc" class="modal-text" style="text-align: center; margin-bottom: 16px;"></p>
+          <div id="tut-dots" class="tut-dots"></div>
+          <button id="btn-tut-next" class="btn-primary">Next</button>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="modal-settings" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">Settings</div>
+            <button id="btn-settings-close" class="icon-btn" style="width: 34px; height: 34px;" aria-label="Close Settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Sound Effects</div>
+              <div class="setting-sub">Soft pops &amp; completion chimes</div>
+            </div>
+            <button id="toggle-sound" class="switch on" role="switch" aria-checked="true"><span class="switch-knob"></span></button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Haptics</div>
+              <div class="setting-sub">Subtle vibration feedback</div>
+            </div>
+            <button id="toggle-haptics" class="switch on" role="switch" aria-checked="true"><span class="switch-knob"></span></button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Show Grid</div>
+              <div class="setting-sub">Subtle dot grid on board</div>
+            </div>
+            <button id="toggle-grid" class="switch on" role="switch" aria-checked="true"><span class="switch-knob"></span></button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">QA Debug Overlay</div>
+              <div class="setting-sub">Solver stats, step &amp; auto-solve</div>
+            </div>
+            <button id="toggle-debug" class="switch" role="switch" aria-checked="false"><span class="switch-knob"></span></button>
+          </div>
+
+          <div class="settings-actions">
+            <button id="btn-settings-tutorial" class="btn-secondary">Replay Tutorial</button>
+            <button id="btn-privacy-consent" class="btn-secondary">Privacy &amp; Ad Consent</button>
+            <button id="btn-verify-policy" class="btn-secondary">Verify AdMob Policy Setup</button>
+            <div id="policy-audit-output" class="validation-output"></div>
+            <button id="btn-unlock-all" class="btn-secondary">Unlock All Levels (QA)</button>
+            <button id="btn-validate-all" class="btn-secondary">Validate All 500 Levels</button>
+            <div id="validation-output" class="validation-output"></div>
+            <button id="btn-reset-progress" class="btn-danger">Reset Progress</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Modal -->
+      <div id="modal-gameover" class="modal-backdrop">
+        <div class="modal-card" style="text-align: center;">
+          <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--coral-light); color: var(--coral); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </div>
+          <div class="modal-title" style="margin-bottom: 8px;">Out of Lives</div>
+          <p class="modal-text">Think carefully about which arrows have a completely clear path and try again.</p>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button id="btn-gameover-revive" class="btn-reward">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Watch Ad (+1 Life)
+            </button>
+            <button id="btn-gameover-restart" class="btn-primary">Restart Level</button>
+            <button id="btn-gameover-menu" class="btn-secondary">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset Progress Confirmation Modal -->
+      <div id="modal-confirm-reset" class="modal-backdrop">
+        <div class="modal-card" style="text-align: center;">
+          <div class="modal-title" style="margin-bottom: 8px;">Reset All Progress?</div>
+          <p class="modal-text">This will clear your completed levels and lock levels 2–500 again. This cannot be undone.</p>
+          <div class="modal-btn-row">
+            <button id="btn-cancel-reset" class="btn-secondary">Cancel</button>
+            <button id="btn-confirm-reset" class="btn-danger">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Google UMP-Style Privacy & Ad Consent Modal (Required for AdMob Approval) -->
+      <div id="modal-consent" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-title" style="margin-bottom: 8px;">Your Privacy &amp; Ads</div>
+          <p class="modal-text" style="margin-bottom: 10px;">
+            Arrow Escape is free to play and supported by Google AdMob ads. We respect your privacy and do not collect personal puzzle data on external servers.
+          </p>
+          <p class="consent-note">
+            Choose whether you prefer personalized ads or non-personalized ads. You can change this preference anytime in Settings &rarr; Privacy &amp; Ad Consent.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button id="btn-consent-personalized" class="btn-primary">Accept Personalized Ads</button>
+            <button id="btn-consent-nonpersonalized" class="btn-secondary">Use Non-Personalized Ads</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explicit Rewarded Ad Opt-In Modal (Required by AdMob Rewarded Ad Policy) -->
+      <div id="modal-reward-optin" class="modal-backdrop">
+        <div class="modal-card" style="text-align: center;">
+          <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--amber-light); color: var(--amber); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; font-size: 28px;">
+            💡
+          </div>
+          <div class="modal-title" style="margin-bottom: 8px;">Get a Free Hint?</div>
+          <p class="modal-text">
+            Watch a short rewarded video ad to highlight a guaranteed free arrow on your board. Watching is completely optional.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button id="btn-reward-optin-confirm" class="btn-reward">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Watch Ad for Hint
+            </button>
+            <button id="btn-reward-optin-cancel" class="btn-secondary">No Thanks</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interstitial Ad Overlay (Triggered on Stop Game / Back to Home) -->
+      <div id="modal-interstitial-ad" class="ad-overlay" aria-label="Interstitial Advertisement">
+        <div class="ad-top-row">
+          <div class="ad-type-pill">
+            <span class="ad-tag">AD</span>
+            <span>Interstitial Ad</span>
+          </div>
+          <button id="btn-interstitial-close" class="ad-close-btn" disabled>Close in 3s</button>
+        </div>
+
+        <div class="ad-stage-card">
+          <div id="interstitial-hero-icon" class="ad-hero-icon" style="background: linear-gradient(135deg, #2563eb, #7c3aed);">🧩</div>
+          <div id="interstitial-title" class="ad-stage-title">Zen Puzzle Collection</div>
+          <p id="interstitial-desc" class="ad-stage-desc">Relax your mind with 1,000+ offline logic challenges designed for mobile.</p>
+          <button id="btn-interstitial-cta" class="btn-primary" style="max-width: 220px;">Learn More</button>
+          <div id="interstitial-unit-id" class="ad-unit-meta">Unit: ca-app-pub-3940256099942544/1033173712</div>
+        </div>
+
+        <div style="text-align: center; font-size: 11px; color: #64748b;">
+          Sponsored content • Returning to menu after ad
+        </div>
+      </div>
+
+      <!-- Rewarded Ad Overlay (Triggered on Idea / Hint Button & Revive) -->
+      <div id="modal-rewarded-ad" class="ad-overlay" aria-label="Rewarded Advertisement">
+        <div class="ad-top-row">
+          <div class="ad-type-pill">
+            <span class="ad-tag">REWARD AD</span>
+            <span id="rewarded-header-label">Watch for Hint</span>
+          </div>
+          <button id="btn-rewarded-close" class="ad-close-btn">Skip (No Reward)</button>
+        </div>
+
+        <div class="ad-stage-card">
+          <div id="rewarded-hero-icon" class="ad-hero-icon" style="background: linear-gradient(135deg, #f59e0b, #ea580c);">💡</div>
+          <div id="rewarded-title" class="ad-stage-title">Unlock Free Hint</div>
+          <p id="rewarded-desc" class="ad-stage-desc">Watch this short sponsored preview to highlight a guaranteed free arrow on your board.</p>
+          <div class="ad-progress-wrap">
+            <div class="ad-progress-track">
+              <div id="rewarded-progress-fill" class="ad-progress-fill"></div>
+            </div>
+            <div id="rewarded-progress-label" class="ad-progress-label">Reward ready in 4s…</div>
+          </div>
+          <button id="btn-rewarded-claim" class="btn-reward" style="max-width: 240px; display: none;">Claim Reward</button>
+          <div id="rewarded-unit-id" class="ad-unit-meta">Unit: ca-app-pub-3940256099942544/5224354917</div>
+        </div>
+
+        <div style="text-align: center; font-size: 11px; color: #64748b;">
+          Rewarded Video Ad • Complete countdown to claim reward
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       ARROW ESCAPE — EXACT GEOMETRIC COLLISION, CONSTRUCTIVE GENERATOR & UI
+       ========================================================================= */
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. CONSTANTS, DIRECTION VECTORS & ARROW MODEL
+         ----------------------------------------------------------------------- */
+      const TOTAL_LEVELS = 500;
+      const STORAGE_KEY = 'arrow_escape_save_v2';
+      const COLLISION_PAD = 0.25;
+
+      const DIRS = {
+        UP:    { name: 'UP',    dx: 0,  dy: -1, angle: -Math.PI / 2 },
+        DOWN:  { name: 'DOWN',  dx: 0,  dy: 1,  angle: Math.PI / 2 },
+        LEFT:  { name: 'LEFT',  dx: -1, dy: 0,  angle: Math.PI },
+        RIGHT: { name: 'RIGHT', dx: 1,  dy: 0,  angle: 0 }
+      };
+      const DIR_LIST = [DIRS.UP, DIRS.DOWN, DIRS.LEFT, DIRS.RIGHT];
+
+      /**
+       * Compress collinear intermediate vertices while keeping start/end points,
+       * then compute orthogonal segments, total arc length, and exit vector.
+       */
+      function simplifyOrthogonalPts(rawPts) {
+        if (!rawPts || rawPts.length < 2) return rawPts || [];
+        const pts = rawPts.map(p => (Array.isArray(p) ? { x: p[0], y: p[1] } : { x: p.x, y: p.y }));
+        const out = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          const prev = out[out.length - 1];
+          const cur = pts[i];
+          if (cur.x === prev.x && cur.y === prev.y) continue;
+          if (out.length >= 2) {
+            const p0 = out[out.length - 2];
+            const dx1 = Math.sign(prev.x - p0.x);
+            const dy1 = Math.sign(prev.y - p0.y);
+            const dx2 = Math.sign(cur.x - prev.x);
+            const dy2 = Math.sign(cur.y - prev.y);
+            if (dx1 === dx2 && dy1 === dy2) {
+              out[out.length - 1] = cur;
+              continue;
+            }
+          }
+          out.push(cur);
+        }
+        return out;
+      }
+
+      /**
+       * Build an immutable geometric Arrow model from integer grid vertices.
+       */
+      function buildArrow(id, rawPts, forcedDirName) {
+        const pts = simplifyOrthogonalPts(rawPts);
+        const segments = [];
+        let totalLen = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const len = Math.hypot(b.x - a.x, b.y - a.y);
+          totalLen += len;
+          segments.push({
+            start: a,
+            end: b,
+            minX: Math.min(a.x, b.x),
+            maxX: Math.max(a.x, b.x),
+            minY: Math.min(a.y, b.y),
+            maxY: Math.max(a.y, b.y),
+            len
+          });
+        }
+        const head = pts[pts.length - 1];
+        const prev = pts[pts.length - 2] || head;
+        let dirName = forcedDirName;
+        if (!dirName) {
+          const dx = head.x - prev.x;
+          const dy = head.y - prev.y;
+          if (Math.abs(dx) >= Math.abs(dy)) {
+            dirName = dx >= 0 ? 'RIGHT' : 'LEFT';
+          } else {
+            dirName = dy >= 0 ? 'DOWN' : 'UP';
+          }
+        }
+        const dir = DIRS[dirName];
+        return {
+          id,
+          pts,
+          segments,
+          exitPoint: { x: head.x, y: head.y },
+          direction: dirName,
+          dir,
+          totalLen,
+          turns: Math.max(0, segments.length - 1)
+        };
+      }
+
+      /* -----------------------------------------------------------------------
+         2. EXACT GEOMETRIC COLLISION ENGINE
+         ----------------------------------------------------------------------- */
+
+      /**
+       * Returns forward ray distance (> 0) from exitPoint along dir to an orthogonal
+       * segment padded by `pad`, or `null` if the escape corridor misses the segment.
+       */
+      function rayHitSegmentDist(origin, dir, seg, pad) {
+        const ox = origin.x;
+        const oy = origin.y;
+        const eps = 1e-6;
+
+        if (dir.dx > 0) { // RIGHT
+          if (oy >= seg.minY - pad && oy <= seg.maxY + pad && seg.maxX > ox + eps) {
+            return Math.max(eps, seg.minX - ox);
+          }
+        } else if (dir.dx < 0) { // LEFT
+          if (oy >= seg.minY - pad && oy <= seg.maxY + pad && seg.minX < ox - eps) {
+            return Math.max(eps, ox - seg.maxX);
+          }
+        } else if (dir.dy > 0) { // DOWN
+          if (ox >= seg.minX - pad && ox <= seg.maxX + pad && seg.maxY > oy + eps) {
+            return Math.max(eps, seg.minY - oy);
+          }
+        } else if (dir.dy < 0) { // UP
+          if (ox >= seg.minX - pad && ox <= seg.maxX + pad && seg.minY < oy - eps) {
+            return Math.max(eps, oy - seg.maxY);
+          }
+        }
+        return null;
+      }
+
+      /**
+       * Finds the closest blocking arrow in the escape corridor of `arrow`
+       * (also detects self-blocking against non-tip segments).
+       * Returns `{ arrow, dist }` or `null` if completely clear.
+       */
+      function findBlockingArrow(arrow, activeArrows) {
+        const origin = arrow.exitPoint;
+        const dir = arrow.dir;
+        let closest = null;
+
+        // Check self-blocking against earlier segments of this same arrow
+        for (let i = 0; i < arrow.segments.length - 1; i++) {
+          const d = rayHitSegmentDist(origin, dir, arrow.segments[i], COLLISION_PAD);
+          if (d !== null && (!closest || d < closest.dist)) {
+            closest = { arrow, dist: d, self: true };
+          }
+        }
+
+        // Check all other active arrows
+        for (let i = 0; i < activeArrows.length; i++) {
+          const other = activeArrows[i];
+          if (other.id === arrow.id) continue;
+          for (let j = 0; j < other.segments.length; j++) {
+            const d = rayHitSegmentDist(origin, dir, other.segments[j], COLLISION_PAD);
+            if (d !== null && (!closest || d < closest.dist)) {
+              closest = { arrow: other, dist: d, self: false };
+            }
+          }
+        }
+
+        return closest;
+      }
+
+      /**
+       * True iff no remaining arrow (and no earlier self-segment) blocks `arrow`.
+       */
+      function isArrowFree(arrow, activeArrows) {
+        return findBlockingArrow(arrow, activeArrows) === null;
+      }
+
+      /* -----------------------------------------------------------------------
+         3. PUZZLE SOLVER & FULL INTEGRITY VALIDATOR
+         ----------------------------------------------------------------------- */
+
+      /**
+       * Expand every orthogonal segment of an arrow into its integer grid cells.
+       */
+      function getArrowCells(arrow) {
+        const cells = [];
+        for (let i = 0; i < arrow.segments.length; i++) {
+          const s = arrow.segments[i];
+          const dx = Math.sign(s.end.x - s.start.x);
+          const dy = Math.sign(s.end.y - s.start.y);
+          const steps = Math.max(Math.abs(s.end.x - s.start.x), Math.abs(s.end.y - s.start.y));
+          const startStep = i === 0 ? 0 : 1;
+          for (let k = startStep; k <= steps; k++) {
+            cells.push({ x: s.start.x + dx * k, y: s.start.y + dy * k });
+          }
+        }
+        return cells;
+      }
+
+      /**
+       * Validates board geometry (bounds, zero overlaps, zero self-blocks) and
+       * performs a full wave-peel topological solve to guarantee solvability.
+       */
+      function solveLevel(level) {
+        const arrows = level.arrows;
+        if (!arrows || arrows.length === 0) {
+          return { solvable: false, moveSequence: [], dependencyDepth: 0, initialFree: 0, error: 'empty' };
+        }
+
+        // 1. Check bounds & cell overlaps across all segments
+        const occupied = new Set();
+        for (let i = 0; i < arrows.length; i++) {
+          const a = arrows[i];
+          if (a.segments.length === 0 || a.totalLen < 1) {
+            return { solvable: false, moveSequence: [], dependencyDepth: 0, initialFree: 0, error: 'degenerate' };
+          }
+          const cells = getArrowCells(a);
+          for (let c = 0; c < cells.length; c++) {
+            const pt = cells[c];
+            if (pt.x < 0 || pt.x >= level.cols || pt.y < 0 || pt.y >= level.rows) {
+              return { solvable: false, moveSequence: [], dependencyDepth: 0, initialFree: 0, error: 'oob' };
+            }
+            const key = `${pt.x},${pt.y}`;
+            if (occupied.has(key)) {
+              return { solvable: false, moveSequence: [], dependencyDepth: 0, initialFree: 0, error: 'overlap' };
+            }
+            occupied.add(key);
+          }
+          // Check self-blocking
+          const selfHit = findBlockingArrow(a, [a]);
+          if (selfHit) {
+            return { solvable: false, moveSequence: [], dependencyDepth: 0, initialFree: 0, error: 'self-block' };
+          }
+        }
+
+        // 2. Topological wave peel
+        let remaining = arrows.slice();
+        const moveSequence = [];
+        let waves = 0;
+        let initialFree = 0;
+
+        while (remaining.length > 0) {
+          const freeThisWave = [];
+          for (let i = 0; i < remaining.length; i++) {
+            if (isArrowFree(remaining[i], remaining)) {
+              freeThisWave.push(remaining[i]);
+            }
+          }
+          if (freeThisWave.length === 0) {
+            return {
+              solvable: false,
+              moveSequence,
+              dependencyDepth: waves,
+              initialFree,
+              error: 'deadlock'
+            };
+          }
+          if (waves === 0) initialFree = freeThisWave.length;
+          waves++;
+          const freeIds = new Set(freeThisWave.map(a => a.id));
+          for (let i = 0; i < freeThisWave.length; i++) {
+            moveSequence.push(freeThisWave[i].id);
+          }
+          remaining = remaining.filter(a => !freeIds.has(a.id));
+        }
+
+        return {
+          solvable: true,
+          moveSequence,
+          dependencyDepth: waves,
+          initialFree,
+          error: null
+        };
+      }
+
+      /* -----------------------------------------------------------------------
+         4. SEEDED PRNG & CONSTRUCTIVE REVERSE-PEEL GENERATOR
+         ----------------------------------------------------------------------- */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /**
+       * Constructively places arrows so every placed arrow `A_i` has a clear ray
+       * with respect to all previously placed arrows `A_1..A_{i-1}` (and itself).
+       * Reversing placement order therefore mathematically guarantees a valid peel!
+       * Prioritizes placements that intentionally block earlier arrows' escape rays.
+       */
+      function generateConstructiveLevel(cols, rows, targetArrows, maxLen, turnProb, rng) {
+        const occ = Array.from({ length: rows }, () => new Int32Array(cols));
+        // Track how many existing arrows' escape rays pass through each empty cell
+        const rayHeat = Array.from({ length: rows }, () => new Int16Array(cols));
+        const placed = [];
+
+        function inBounds(x, y) {
+          return x >= 0 && x < cols && y >= 0 && y < rows;
+        }
+
+        /**
+         * Checks if ray from (hx, hy) along dir hits any occupied cell or any cell in `walkSet`.
+         */
+        function isRayClear(hx, hy, dir, walkSet) {
+          let x = hx + dir.dx;
+          let y = hy + dir.dy;
+          while (inBounds(x, y)) {
+            if (occ[y][x] !== 0) return false;
+            if (walkSet.has((y << 6) | x)) return false;
+            x += dir.dx;
+            y += dir.dy;
+          }
+          return true;
+        }
+
+        /**
+         * Adds ray heat along the escape corridor of a newly placed arrow.
+         */
+        function stampRayHeat(head, dir) {
+          let x = head.x + dir.dx;
+          let y = head.y + dir.dy;
+          while (inBounds(x, y)) {
+            rayHeat[y][x]++;
+            x += dir.dx;
+            y += dir.dy;
+          }
+        }
+
+        const maxAttempts = targetArrows * 36;
+        let attempts = 0;
+
+        while (placed.length < targetArrows && attempts < maxAttempts) {
+          attempts++;
+
+          // Sample a small batch of candidate walks and pick the one with highest interlocking score
+          let bestCand = null;
+          let bestScore = -1;
+          const samples = placed.length < 3 ? 4 : 8;
+
+          for (let s = 0; s < samples; s++) {
+            // Pick a starting head cell (prefer cells near existing rays or random open cells)
+            const hx = Math.floor(rng() * cols);
+            const hy = Math.floor(rng() * rows);
+            if (occ[hy][hx] !== 0) continue;
+
+            // Choose an exit direction whose ray from (hx, hy) is clear of occupied cells
+            const dirOrder = DIR_LIST.slice();
+            for (let i = dirOrder.length - 1; i > 0; i--) {
+              const j = Math.floor(rng() * (i + 1));
+              const tmp = dirOrder[i]; dirOrder[i] = dirOrder[j]; dirOrder[j] = tmp;
+            }
+
+            let chosenDir = null;
+            for (let d = 0; d < dirOrder.length; d++) {
+              const candDir = dirOrder[d];
+              // Must have at least one step backward available to form length >= 2
+              const bx = hx - candDir.dx;
+              const by = hy - candDir.dy;
+              if (!inBounds(bx, by) || occ[by][bx] !== 0) continue;
+              const initSet = new Set([(hy << 6) | hx]);
+              if (isRayClear(hx, hy, candDir, initSet)) {
+                chosenDir = candDir;
+                break;
+              }
+            }
+            if (!chosenDir) continue;
+
+            // Grow tail backwards from head (hx, hy) -> (hx - dx, hy - dy) -> ...
+            const desiredLen = 2 + Math.floor(rng() * Math.max(1, maxLen - 1));
+            const walk = [
+              { x: hx, y: hy },
+              { x: hx - chosenDir.dx, y: hy - chosenDir.dy }
+            ];
+            const walkSet = new Set([
+              (walk[0].y << 6) | walk[0].x,
+              (walk[1].y << 6) | walk[1].x
+            ]);
+
+            let curDir = { dx: -chosenDir.dx, dy: -chosenDir.dy };
+            let turns = 0;
+
+            while (walk.length < desiredLen) {
+              const tail = walk[walk.length - 1];
+              const wantsTurn = rng() < turnProb;
+              const stepOptions = [];
+
+              for (let d = 0; d < DIR_LIST.length; d++) {
+                const nd = DIR_LIST[d];
+                // Never double back
+                if (nd.dx === -curDir.dx && nd.dy === -curDir.dy) continue;
+                const nx = tail.x + nd.dx;
+                const ny = tail.y + nd.dy;
+                if (!inBounds(nx, ny) || occ[ny][nx] !== 0) continue;
+                const key = (ny << 6) | nx;
+                if (walkSet.has(key)) continue;
+
+                // Ensure the new cell does NOT fall into this arrow's own escape ray!
+                if (chosenDir.dx > 0 && ny === hy && nx > hx) continue;
+                if (chosenDir.dx < 0 && ny === hy && nx < hx) continue;
+                if (chosenDir.dy > 0 && nx === hx && ny > hy) continue;
+                if (chosenDir.dy < 0 && nx === hx && ny < hy) continue;
+
+                const isTurn = (nd.dx !== curDir.dx || nd.dy !== curDir.dy);
+                const heatBonus = rayHeat[ny][nx] > 0 ? 3.5 : 0;
+                const turnMatch = (isTurn === wantsTurn) ? 2.0 : 0.4;
+                stepOptions.push({ x: nx, y: ny, dir: nd, isTurn, w: heatBonus + turnMatch + rng() });
+              }
+
+              if (stepOptions.length === 0) break;
+              stepOptions.sort((a, b) => b.w - a.w);
+              const pick = stepOptions[0];
+              walk.push({ x: pick.x, y: pick.y });
+              walkSet.add((pick.y << 6) | pick.x);
+              if (pick.isTurn) turns++;
+              curDir = pick.dir;
+            }
+
+            // Score candidate: reward blocking existing arrows' rays + balanced length + turns
+            let rayBlocks = 0;
+            for (let k = 0; k < walk.length; k++) {
+              if (rayHeat[walk[k].y][walk[k].x] > 0) rayBlocks++;
+            }
+            const score = rayBlocks * 5 + walk.length * 0.8 + turns * 1.4 + rng() * 0.5;
+            if (score > bestScore) {
+              bestScore = score;
+              bestCand = { walk, dir: chosenDir };
+            }
+          }
+
+          if (bestCand) {
+            const id = placed.length + 1;
+            // Reverse walk so points run from tail -> head
+            const pts = bestCand.walk.slice().reverse();
+            for (let k = 0; k < pts.length; k++) {
+              occ[pts[k].y][pts[k].x] = id;
+            }
+            stampRayHeat(bestCand.walk[0], bestCand.dir);
+            placed.push(buildArrow(id, pts, bestCand.dir.name));
+          }
+        }
+
+        return { cols, rows, arrows: placed };
+      }
+
+      /* -----------------------------------------------------------------------
+         5. HANDCRAFTED LEVELS 1-5 & DETERMINISTIC LEVEL LOADER (1-500)
+         ----------------------------------------------------------------------- */
+      function getDifficultyInfo(levelId) {
+        if (levelId <= 100) return { label: 'Easy',   cls: 'tier-easy' };
+        if (levelId <= 250) return { label: 'Normal', cls: 'tier-normal' };
+        if (levelId <= 420) return { label: 'Hard',   cls: 'tier-hard' };
+        return { label: 'Expert', cls: 'tier-expert' };
+      }
+
+      const HANDCRAFTED_LEVELS = {
+        // Level 1: 3 straight parallel arrows — teaches basic tapping
+        1: {
+          cols: 7, rows: 7,
+          rawArrows: [
+            { pts: [[2, 5], [2, 1]], dir: 'UP' },
+            { pts: [[3, 5], [3, 1]], dir: 'UP' },
+            { pts: [[4, 1], [4, 5]], dir: 'DOWN' }
+          ]
+        },
+        // Level 2: 5 arrows — introduces 1-step blocking dependencies
+        2: {
+          cols: 7, rows: 7,
+          rawArrows: [
+            { pts: [[1, 1], [5, 1]], dir: 'RIGHT' },
+            { pts: [[5, 2], [5, 5]], dir: 'DOWN' },
+            { pts: [[1, 5], [4, 5]], dir: 'RIGHT' },
+            { pts: [[2, 4], [2, 2]], dir: 'UP' },
+            { pts: [[4, 4], [3, 4], [3, 2]], dir: 'UP' }
+          ]
+        },
+        // Level 3: 6 arrows — multiple initial free choices & 90-degree turns
+        3: {
+          cols: 7, rows: 7,
+          rawArrows: [
+            { pts: [[1, 2], [1, 1], [5, 1]], dir: 'RIGHT' },
+            { pts: [[5, 2], [5, 5]], dir: 'DOWN' },
+            { pts: [[2, 2], [4, 2]], dir: 'RIGHT' },
+            { pts: [[2, 4], [2, 3], [4, 3]], dir: 'RIGHT' },
+            { pts: [[1, 3], [1, 5], [3, 5], [3, 4]], dir: 'UP' },
+            { pts: [[4, 5], [4, 4]], dir: 'UP' }
+          ]
+        },
+        // Level 4: 8 arrows — misleading blocked arrows & multi-wave chain
+        4: {
+          cols: 7, rows: 7,
+          rawArrows: [
+            { pts: [[1, 1], [4, 1]], dir: 'RIGHT' },
+            { pts: [[5, 3], [5, 1]], dir: 'UP' },
+            { pts: [[1, 4], [1, 2]], dir: 'UP' },
+            { pts: [[2, 2], [4, 2], [4, 3]], dir: 'DOWN' },
+            { pts: [[5, 5], [5, 4], [3, 4]], dir: 'LEFT' },
+            { pts: [[2, 3], [3, 3]], dir: 'RIGHT' },
+            { pts: [[1, 5], [3, 5]], dir: 'RIGHT' },
+            { pts: [[4, 5], [4, 6]], dir: 'DOWN' }
+          ]
+        },
+        // Level 5: 6-arrow verified spiral chain (unique 6-step peel: 1 -> 4 -> 3 -> 2 -> 5 -> 6)
+        5: {
+          cols: 6, rows: 6,
+          rawArrows: [
+            { pts: [[5, 5], [5, 0], [0, 0]], dir: 'LEFT' },
+            { pts: [[1, 2], [3, 2]], dir: 'RIGHT' },
+            { pts: [[1, 5], [4, 5], [4, 2]], dir: 'UP' },
+            { pts: [[0, 5], [0, 1], [4, 1]], dir: 'RIGHT' },
+            { pts: [[3, 4], [3, 3]], dir: 'UP' },
+            { pts: [[1, 4], [1, 3], [2, 3]], dir: 'RIGHT' }
+          ]
+        }
+      };
+
+      function getTierConfig(levelId) {
+        if (levelId <= 100) {
+          const t = (levelId - 6) / 94;
+          const size = levelId <= 35 ? 7 : (levelId <= 70 ? 8 : 9);
+          return {
+            cols: size,
+            rows: size,
+            targetArrows: Math.round(10 + t * 8),
+            maxLen: 5,
+            turnProb: 0.45 + t * 0.10
+          };
+        }
+        if (levelId <= 250) {
+          const t = (levelId - 101) / 149;
+          const size = levelId <= 145 ? 9 : (levelId <= 190 ? 10 : (levelId <= 225 ? 11 : 12));
+          return {
+            cols: size,
+            rows: size,
+            targetArrows: Math.round(18 + t * 14),
+            maxLen: 6,
+            turnProb: 0.55 + t * 0.10
+          };
+        }
+        if (levelId <= 420) {
+          const t = (levelId - 251) / 169;
+          const size = levelId <= 310 ? 12 : (levelId <= 365 ? 13 : 14);
+          return {
+            cols: size,
+            rows: size,
+            targetArrows: Math.round(32 + t * 16),
+            maxLen: 7,
+            turnProb: 0.65 + t * 0.07
+          };
+        }
+        // Expert 421-500
+        const t = (levelId - 421) / 79;
+        const size = levelId <= 445 ? 14 : (levelId <= 475 ? 15 : 16);
+        return {
+          cols: size,
+          rows: size,
+          targetArrows: Math.round(48 + t * 16),
+          maxLen: 8,
+          turnProb: 0.72 + t * 0.06
+        };
+      }
+
+      const levelCache = new Map();
+
+      function getLevel(levelId) {
+        const id = Math.max(1, Math.min(TOTAL_LEVELS, levelId | 0));
+        if (levelCache.has(id)) return levelCache.get(id);
+
+        const diffInfo = getDifficultyInfo(id);
+        let levelObj;
+
+        if (HANDCRAFTED_LEVELS[id]) {
+          const spec = HANDCRAFTED_LEVELS[id];
+          const arrows = spec.rawArrows.map((ra, idx) => buildArrow(idx + 1, ra.pts, ra.dir));
+          const candidate = {
+            id,
+            difficulty: diffInfo.label,
+            diffCls: diffInfo.cls,
+            cols: spec.cols,
+            rows: spec.rows,
+            arrows,
+            startingLives: 3,
+            startingHints: 2
+          };
+          const sol = solveLevel(candidate);
+          candidate.solution = sol;
+          levelObj = candidate;
+        } else {
+          const cfg = getTierConfig(id);
+          let best = null;
+          let bestScore = -Infinity;
+          const tries = id >= 251 ? 2 : 3;
+
+          for (let t = 0; t < tries || !best; t++) {
+            const rng = mulberry32(id * 7919 + t * 104729 + 4242);
+            const raw = generateConstructiveLevel(cfg.cols, cfg.rows, cfg.targetArrows, cfg.maxLen, cfg.turnProb, rng);
+            const candidate = {
+              id,
+              difficulty: diffInfo.label,
+              diffCls: diffInfo.cls,
+              cols: raw.cols,
+              rows: raw.rows,
+              arrows: raw.arrows,
+              startingLives: 3,
+              startingHints: 2
+            };
+            const sol = solveLevel(candidate);
+            if (!sol.solvable) {
+              if (t > 12) break;
+              continue;
+            }
+            candidate.solution = sol;
+            // Favor richer dependency chains and fuller boards
+            const score = sol.dependencyDepth * 4 + candidate.arrows.length * 1.5 - sol.initialFree * 0.7;
+            if (score > bestScore) {
+              bestScore = score;
+              best = candidate;
+            }
+          }
+          levelObj = best;
+        }
+
+        levelCache.set(id, levelObj);
+        return levelObj;
+      }
+
+      /* -----------------------------------------------------------------------
+         6. AUDIO SYNTHESIZER & HAPTICS
+         ----------------------------------------------------------------------- */
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playSound(type) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          if (type === 'escape') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'blocked') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(115, now + 0.14);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } else if (type === 'hint') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.07);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (type === 'complete') {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              const t = now + idx * 0.075;
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.36);
+            });
+          }
+        } catch (e) {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      function triggerHaptic(pattern) {
+        if (!state.hapticsEnabled) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {
+          // Ignore unsupported haptics
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         7. PERSISTENT STATE & RUNTIME GAME STATE
+         ----------------------------------------------------------------------- */
+      const defaultState = {
+        highestUnlockedLevel: 1,
+        completedLevels: [],
+        showGrid: true,
+        soundEnabled: true,
+        hapticsEnabled: true,
+        debugMode: false,
+        tutorialShown: false,
+        adConsent: 'unknown' // 'unknown' | 'personalized' | 'non_personalized'
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState };
+          const parsed = JSON.parse(raw);
+          const validConsent = ['unknown', 'personalized', 'non_personalized'].includes(parsed.adConsent)
+            ? parsed.adConsent
+            : 'unknown';
+          return {
+            highestUnlockedLevel: Math.max(1, Math.min(TOTAL_LEVELS, Number(parsed.highestUnlockedLevel) || 1)),
+            completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels.filter(n => n >= 1 && n <= TOTAL_LEVELS) : [],
+            showGrid: parsed.showGrid !== false,
+            soundEnabled: parsed.soundEnabled !== false,
+            hapticsEnabled: parsed.hapticsEnabled !== false,
+            debugMode: Boolean(parsed.debugMode),
+            tutorialShown: Boolean(parsed.tutorialShown),
+            adConsent: validConsent
+          };
+        } catch (e) {
+          return { ...defaultState };
+        }
+      }
+
+      let state = loadSave();
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / privacy mode errors
+        }
+      }
+
+      const game = {
+        level: null,
+        activeArrows: [],     // Arrows still logically blocking the board
+        escapingArrows: [],   // Arrows currently gliding off the board
+        blockedFX: new Map(), // arrowId -> { startTime, blockerId }
+        blockerFX: new Map(), // arrowId -> { startTime }
+        lives: 3,
+        hintsRemaining: 2,
+        hintArrowId: null,
+        hintStartTime: 0,
+        isComplete: false,
+        isGameOver: false,
+        movesMade: 0,
+        sessionToken: 0,
+        autoSolveTimer: null
+      };
+
+      let activeScreen = 'menu';
+      let gameEntryScreen = 'menu';
+      let currentTierFilter = 'ALL';
+      let animFrameId = null;
+      let confettiFrameId = null;
+      let toastTimer = null;
+
+      /* -----------------------------------------------------------------------
+         7B. AD MANAGER (GOOGLE ADMOB POLICY-COMPLIANT BANNER, INTERSTITIAL & REWARDED)
+         ----------------------------------------------------------------------- */
+      const AdManager = (() => {
+        // Official Google AdMob TEST unit IDs (always use test IDs before Play Store publish)
+        const AD_UNITS = {
+          banner: 'ca-app-pub-3940256099942544/6300978111',
+          interstitial: 'ca-app-pub-3940256099942544/1033173712',
+          rewarded: 'ca-app-pub-3940256099942544/5224354917'
+        };
+
+        // Google AdMob Policy Guardrails
+        const POLICY_CONFIG = {
+          IS_TEST_MODE: true,
+          BANNER_REFRESH_MS: 60000,         // AdMob requires >= 30s-60s banner refresh
+          INTERSTITIAL_COOLDOWN_MS: 60000,  // Prevent disruptive interstitial spam
+          MIN_MOVES_BEFORE_EXIT_AD: 1,      // Never show interstitial if user immediately taps Back
+          REQUIRE_EXPLICIT_REWARD_OPTIN: true
+        };
+
+        const BANNER_CREATIVES = [
+          { icon: '⚡', bg: 'linear-gradient(135deg, #2563eb, #1d4ed8)', title: 'Brain Logic Pro', sub: 'Sponsored • Test AdMob Banner', cta: 'Visit' },
+          { icon: '🧠', bg: 'linear-gradient(135deg, #7c3aed, #5b21b6)', title: 'Focus Flow Studio', sub: 'Sponsored • Test AdMob Banner', cta: 'Visit' },
+          { icon: '🎯', bg: 'linear-gradient(135deg, #059669, #047857)', title: 'Pathfinder Mini', sub: 'Sponsored • Test AdMob Banner', cta: 'Visit' }
+        ];
+
+        const INTERSTITIAL_CREATIVES = [
+          { icon: '🧩', bg: 'linear-gradient(135deg, #2563eb, #7c3aed)', title: 'Zen Puzzle Collection', desc: 'Relax your mind with 1,000+ offline logic challenges designed for mobile.' },
+          { icon: '🚀', bg: 'linear-gradient(135deg, #0ea5e9, #2563eb)', title: 'Speed Mind Trainer', desc: 'Sharpen pattern recognition and spatial reasoning in 3 minutes a day.' }
+        ];
+
+        let bannerIdx = 0;
+        let bannerTimer = null;
+        let bannerInitialized = false;
+        let lastInterstitialAt = 0;
+        let isFullscreenAdOpen = false;
+        let interstitialTimer = null;
+        let interstitialOnClose = null;
+        let rewardedTimer = null;
+        let rewardedState = null;
+
+        function isNonPersonalized() {
+          return state.adConsent !== 'personalized';
+        }
+
+        function setBannerVisible(visible) {
+          const bar = document.getElementById('banner-ad-bar');
+          if (!bar) return;
+          bar.classList.toggle('ad-hidden', !visible);
+        }
+
+        function renderBanner() {
+          const item = BANNER_CREATIVES[bannerIdx % BANNER_CREATIVES.length];
+          const iconEl = document.getElementById('banner-ad-icon');
+          const titleEl = document.getElementById('banner-ad-title');
+          const subEl = document.getElementById('banner-ad-sub');
+          const ctaEl = document.getElementById('banner-ad-cta');
+          if (!iconEl) return;
+          iconEl.textContent = item.icon;
+          iconEl.style.background = item.bg;
+          titleEl.textContent = item.title;
+          subEl.textContent = isNonPersonalized()
+            ? 'Sponsored • Non-Personalized Test Ad'
+            : item.sub;
+          ctaEl.textContent = item.cta;
+        }
+
+        function setConsent(mode) {
+          state.adConsent = mode;
+          persistSave();
+          if (window.AndroidAds && typeof window.AndroidAds.setConsentMode === 'function') {
+            try { window.AndroidAds.setConsentMode(mode); } catch (e) {}
+          }
+          renderBanner();
+          if (!bannerInitialized) {
+            initBanner();
+          }
+        }
+
+        function initBanner() {
+          // Wait for UMP-style consent before requesting/initializing ads
+          if (state.adConsent === 'unknown') {
+            setBannerVisible(false);
+            return;
+          }
+          bannerInitialized = true;
+          setBannerVisible(true);
+
+          // Optional native Android WebView / AdMob bridge hook
+          if (window.AndroidAds && typeof window.AndroidAds.showBanner === 'function') {
+            try { window.AndroidAds.showBanner(AD_UNITS.banner, isNonPersonalized()); } catch (e) {}
+          }
+          renderBanner();
+
+          // AdMob-compliant >= 60s banner refresh; pauses when tab is hidden or fullscreen ad is active
+          if (bannerTimer) clearInterval(bannerTimer);
+          bannerTimer = setInterval(() => {
+            if (document.hidden || isFullscreenAdOpen) return;
+            bannerIdx = (bannerIdx + 1) % BANNER_CREATIVES.length;
+            renderBanner();
+          }, POLICY_CONFIG.BANNER_REFRESH_MS);
+        }
+
+        function closeInterstitial() {
+          if (interstitialTimer) {
+            clearInterval(interstitialTimer);
+            interstitialTimer = null;
+          }
+          isFullscreenAdOpen = false;
+          setBannerVisible(state.adConsent !== 'unknown');
+          const overlay = document.getElementById('modal-interstitial-ad');
+          if (overlay) overlay.classList.remove('open');
+          const cb = interstitialOnClose;
+          interstitialOnClose = null;
+          if (typeof cb === 'function') cb();
+        }
+
+        /**
+         * Policy-compliant Interstitial Ad:
+         * - Enforces 60-second cooldown to avoid disruptive ad frequency.
+         * - Skips ad if the player pressed Back without making any gameplay move.
+         * - Hides bottom banner while fullscreen ad is displayed.
+         */
+        function showInterstitial(onClosed, opts) {
+          const options = opts || {};
+          stopAutoSolve();
+
+          if (state.adConsent === 'unknown') {
+            if (typeof onClosed === 'function') onClosed();
+            return;
+          }
+
+          // Do not interrupt players who accidentally opened a level and tapped Back immediately
+          if (options.requireGameplay && game.movesMade < POLICY_CONFIG.MIN_MOVES_BEFORE_EXIT_AD) {
+            if (typeof onClosed === 'function') onClosed();
+            return;
+          }
+
+          // Frequency cap: never show interstitials back-to-back within 60 seconds
+          const now = Date.now();
+          if (now - lastInterstitialAt < POLICY_CONFIG.INTERSTITIAL_COOLDOWN_MS) {
+            if (typeof onClosed === 'function') onClosed();
+            return;
+          }
+          lastInterstitialAt = now;
+
+          // Optional native bridge hook
+          if (window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function') {
+            try {
+              window._onNativeInterstitialClosed = () => { if (typeof onClosed === 'function') onClosed(); };
+              window.AndroidAds.showInterstitial(AD_UNITS.interstitial, isNonPersonalized());
+              return;
+            } catch (e) {}
+          }
+
+          const overlay = document.getElementById('modal-interstitial-ad');
+          const closeBtn = document.getElementById('btn-interstitial-close');
+          const creative = INTERSTITIAL_CREATIVES[Math.floor(Math.random() * INTERSTITIAL_CREATIVES.length)];
+
+          document.getElementById('interstitial-hero-icon').textContent = creative.icon;
+          document.getElementById('interstitial-hero-icon').style.background = creative.bg;
+          document.getElementById('interstitial-title').textContent = creative.title;
+          document.getElementById('interstitial-desc').textContent = creative.desc;
+          document.getElementById('interstitial-unit-id').textContent =
+            `Test Unit: ${AD_UNITS.interstitial}${isNonPersonalized() ? ' (NPA)' : ''}`;
+
+          isFullscreenAdOpen = true;
+          setBannerVisible(false);
+          interstitialOnClose = onClosed;
+          let secsLeft = 3;
+          closeBtn.disabled = true;
+          closeBtn.textContent = `Close in ${secsLeft}s`;
+          overlay.classList.add('open');
+
+          if (interstitialTimer) clearInterval(interstitialTimer);
+          interstitialTimer = setInterval(() => {
+            secsLeft--;
+            if (secsLeft <= 0) {
+              clearInterval(interstitialTimer);
+              interstitialTimer = null;
+              closeBtn.disabled = false;
+              closeBtn.textContent = '✕ Close Ad';
+            } else {
+              closeBtn.textContent = `Close in ${secsLeft}s`;
+            }
+          }, 1000);
+        }
+
+        function cleanupRewarded() {
+          if (rewardedTimer) {
+            clearInterval(rewardedTimer);
+            rewardedTimer = null;
+          }
+          isFullscreenAdOpen = false;
+          setBannerVisible(state.adConsent !== 'unknown');
+          const overlay = document.getElementById('modal-rewarded-ad');
+          if (overlay) overlay.classList.remove('open');
+        }
+
+        /**
+         * Policy-compliant Rewarded Ad (only invoked after explicit user opt-in).
+         */
+        function showRewarded({ headerLabel, icon, title, desc, claimLabel, onRewardEarned, onDismissed }) {
+          stopAutoSolve();
+
+          // Optional native bridge hook
+          if (window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
+            try {
+              window._onNativeRewardEarned = () => { if (typeof onRewardEarned === 'function') onRewardEarned(); };
+              window._onNativeRewardDismissed = () => { if (typeof onDismissed === 'function') onDismissed(); };
+              window.AndroidAds.showRewarded(AD_UNITS.rewarded, isNonPersonalized());
+              return;
+            } catch (e) {}
+          }
+
+          const overlay = document.getElementById('modal-rewarded-ad');
+          const fillEl = document.getElementById('rewarded-progress-fill');
+          const labelEl = document.getElementById('rewarded-progress-label');
+          const closeBtn = document.getElementById('btn-rewarded-close');
+          const claimBtn = document.getElementById('btn-rewarded-claim');
+
+          document.getElementById('rewarded-header-label').textContent = headerLabel || 'Watch for Reward';
+          document.getElementById('rewarded-hero-icon').textContent = icon || '💡';
+          document.getElementById('rewarded-title').textContent = title || 'Unlock Reward';
+          document.getElementById('rewarded-desc').textContent = desc || 'Watch this short ad to claim your reward.';
+          document.getElementById('rewarded-unit-id').textContent =
+            `Test Unit: ${AD_UNITS.rewarded}${isNonPersonalized() ? ' (NPA)' : ''}`;
+
+          isFullscreenAdOpen = true;
+          setBannerVisible(false);
+
+          const durationMs = 4000;
+          const startTime = performance.now();
+          rewardedState = {
+            completed: false,
+            onRewardEarned,
+            onDismissed
+          };
+
+          fillEl.style.width = '0%';
+          labelEl.textContent = 'Reward ready in 4s…';
+          closeBtn.textContent = 'Cancel (No Reward)';
+          claimBtn.textContent = claimLabel || 'Claim Reward';
+          claimBtn.style.display = 'none';
+          overlay.classList.add('open');
+
+          if (rewardedTimer) clearInterval(rewardedTimer);
+          rewardedTimer = setInterval(() => {
+            const elapsed = performance.now() - startTime;
+            const pct = Math.min(100, (elapsed / durationMs) * 100);
+            fillEl.style.width = `${pct}%`;
+
+            if (elapsed >= durationMs) {
+              clearInterval(rewardedTimer);
+              rewardedTimer = null;
+              if (rewardedState) rewardedState.completed = true;
+              labelEl.textContent = 'Reward earned!';
+              closeBtn.textContent = '✕ Close & Claim';
+              claimBtn.style.display = 'inline-flex';
+              playSound('hint');
+            } else {
+              const remain = Math.ceil((durationMs - elapsed) / 1000);
+              labelEl.textContent = `Reward ready in ${remain}s…`;
+            }
+          }, 80);
+        }
+
+        function finishRewarded(isClaim) {
+          const st = rewardedState;
+          rewardedState = null;
+          cleanupRewarded();
+          if (!st) return;
+          if (isClaim && st.completed) {
+            if (typeof st.onRewardEarned === 'function') st.onRewardEarned();
+          } else {
+            if (typeof st.onDismissed === 'function') st.onDismissed();
+          }
+        }
+
+        /**
+         * Runs a live self-audit against Google AdMob policy requirements.
+         */
+        function runPolicyAudit() {
+          const usingTestIds =
+            AD_UNITS.banner.startsWith('ca-app-pub-3940256099942544/') &&
+            AD_UNITS.interstitial.startsWith('ca-app-pub-3940256099942544/') &&
+            AD_UNITS.rewarded.startsWith('ca-app-pub-3940256099942544/');
+
+          return [
+            { ok: usingTestIds, label: 'Official Google Test Ad Unit IDs active (no self-click risk)' },
+            { ok: POLICY_CONFIG.BANNER_REFRESH_MS >= 60000, label: `Banner refresh interval ${POLICY_CONFIG.BANNER_REFRESH_MS / 1000}s (>= 60s policy)` },
+            { ok: POLICY_CONFIG.INTERSTITIAL_COOLDOWN_MS >= 60000, label: `Interstitial frequency cap ${POLICY_CONFIG.INTERSTITIAL_COOLDOWN_MS / 1000}s + gameplay guard` },
+            { ok: POLICY_CONFIG.REQUIRE_EXPLICIT_REWARD_OPTIN, label: 'Explicit opt-in prompt before Rewarded Hint Ad' },
+            { ok: state.adConsent !== 'unknown', label: `UMP Privacy Consent recorded (${state.adConsent})` },
+            { ok: true, label: 'Banner docked outside game canvas with safe-click buffer & hidden during fullscreen ads' }
+          ];
+        }
+
+        // Bind banner & modal controls once
+        const ctaBtn = document.getElementById('banner-ad-cta');
+        if (ctaBtn) {
+          ctaBtn.addEventListener('click', () => {
+            showToast('Test Banner Ad (Do not click live ads during QA)');
+          });
+        }
+        document.getElementById('btn-interstitial-close').addEventListener('click', () => {
+          closeInterstitial();
+        });
+        document.getElementById('btn-interstitial-cta').addEventListener('click', () => {
+          showToast('Test Interstitial Ad preview');
+        });
+        document.getElementById('btn-rewarded-claim').addEventListener('click', () => {
+          finishRewarded(true);
+        });
+        document.getElementById('btn-rewarded-close').addEventListener('click', () => {
+          finishRewarded(Boolean(rewardedState && rewardedState.completed));
+        });
+
+        return {
+          AD_UNITS,
+          POLICY_CONFIG,
+          initBanner,
+          setConsent,
+          showInterstitial,
+          showRewarded,
+          runPolicyAudit
+        };
+      })();
+
+      /* -----------------------------------------------------------------------
+         8. DOM REFERENCES & CANVAS CONTEXTS
+         ----------------------------------------------------------------------- */
+      const screens = {
+        menu: document.getElementById('screen-menu'),
+        levels: document.getElementById('screen-levels'),
+        game: document.getElementById('screen-game'),
+        complete: document.getElementById('screen-complete')
+      };
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const previewCanvas = document.getElementById('previewCanvas');
+      const previewCtx = previewCanvas.getContext('2d');
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+
+      const elMenuProgress = document.getElementById('menu-progress-pill');
+      const elPlayLabel = document.getElementById('btn-play-label');
+      const elLevelsScroll = document.getElementById('levels-scroll');
+      const elGameLevelLabel = document.getElementById('game-level-label');
+      const elRemainingCount = document.getElementById('remaining-count');
+      const elHeartsRow = document.getElementById('hearts-row');
+      const elDiffPill = document.getElementById('diff-pill');
+      const elDebugBar = document.getElementById('debug-bar');
+      const elDebugStats = document.getElementById('debug-stats');
+      const elToast = document.getElementById('toast');
+      const elBtnHint = document.getElementById('btn-hint');
+      const elHintBadge = document.getElementById('hint-badge');
+      const elBtnGridToggle = document.getElementById('btn-grid-toggle');
+
+      /* -----------------------------------------------------------------------
+         9. BOARD METRICS, POLYLINE SLICER & CANVAS RENDERING
+         ----------------------------------------------------------------------- */
+      let boardMetrics = {
+        width: 320,
+        height: 320,
+        dpr: 1,
+        cellSize: 40,
+        offsetX: 40,
+        offsetY: 40
+      };
+
+      function updateBoardMetrics() {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(120, Math.round(rect.width || 320));
+        const h = Math.max(120, Math.round(rect.height || 320));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const lvl = game.level || { cols: 7, rows: 7 };
+        const pad = Math.max(24, Math.min(w, h) * 0.11);
+        const spanX = Math.max(1, lvl.cols - 1);
+        const spanY = Math.max(1, lvl.rows - 1);
+        const cellSize = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+
+        boardMetrics = {
+          width: w,
+          height: h,
+          dpr,
+          cellSize,
+          offsetX: (w - spanX * cellSize) / 2,
+          offsetY: (h - spanY * cellSize) / 2
+        };
+      }
+
+      function gridToCanvas(gx, gy, m) {
+        return {
+          x: m.offsetX + gx * m.cellSize,
+          y: m.offsetY + gy * m.cellSize
+        };
+      }
+
+      function canvasToGrid(cx, cy, m) {
+        return {
+          x: (cx - m.offsetX) / m.cellSize,
+          y: (cy - m.offsetY) / m.cellSize
+        };
+      }
+
+      /**
+       * Extracts a sub-polyline of arc length `sliceLen` starting at `startDist`
+       * along polyline `pts` so escaping arrows glide smoothly around corners.
+       */
+      function slicePolyline(pts, startDist, sliceLen) {
+        if (!pts || pts.length < 2) return pts || [];
+        const endDist = startDist + sliceLen;
+        const out = [];
+        let accum = 0;
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+          if (segLen < 1e-6) continue;
+          const nextAccum = accum + segLen;
+
+          if (nextAccum <= startDist) {
+            accum = nextAccum;
+            continue;
+          }
+          if (accum >= endDist) break;
+
+          if (out.length === 0) {
+            const t0 = Math.max(0, (startDist - accum) / segLen);
+            out.push({
+              x: a.x + (b.x - a.x) * t0,
+              y: a.y + (b.y - a.y) * t0
+            });
+          }
+
+          const t1 = Math.min(1, (endDist - accum) / segLen);
+          const endPt = {
+            x: a.x + (b.x - a.x) * t1,
+            y: a.y + (b.y - a.y) * t1
+          };
+          const prev = out[out.length - 1];
+          if (Math.hypot(endPt.x - prev.x, endPt.y - prev.y) > 1e-5) {
+            out.push(endPt);
+          }
+
+          accum = nextAccum;
+        }
+        return out;
+      }
+
+      /**
+       * Draws a single orthogonal polyline arrow with rounded joins and crisp arrowhead.
+       */
+      function drawArrowOnCtx(targetCtx, pts, dir, m, opts) {
+        if (!pts || pts.length < 2) return;
+        const o = opts || {};
+        const color = o.color || '#152347';
+        const offsetX = o.offsetX || 0;
+        const offsetY = o.offsetY || 0;
+        const alpha = o.alpha !== undefined ? o.alpha : 1;
+        const glow = o.glow || 0;
+
+        const strokeW = Math.max(3, Math.min(9.5, m.cellSize * 0.22));
+        const headLen = Math.max(8, Math.min(20, m.cellSize * 0.44));
+        const headHalfW = headLen * 0.52;
+
+        const pxPts = pts.map(p => {
+          const c = gridToCanvas(p.x, p.y, m);
+          return { x: c.x + offsetX, y: c.y + offsetY };
+        });
+
+        const tip = pxPts[pxPts.length - 1];
+        const prev = pxPts[pxPts.length - 2];
+        const segDx = tip.x - prev.x;
+        const segDy = tip.y - prev.y;
+        const segLen = Math.hypot(segDx, segDy);
+        const ux = segLen > 0.5 ? segDx / segLen : dir.dx;
+        const uy = segLen > 0.5 ? segDy / segLen : dir.dy;
+
+        // Pull back shaft end slightly so the rounded cap stays tucked inside the arrowhead
+        const trim = Math.min(segLen, headLen * 0.55);
+        const shaftEnd = { x: tip.x - ux * trim, y: tip.y - uy * trim };
+
+        targetCtx.save();
+        targetCtx.globalAlpha = alpha;
+        if (glow > 0) {
+          targetCtx.shadowColor = color;
+          targetCtx.shadowBlur = glow;
+        }
+
+        // Draw arrow shaft
+        targetCtx.beginPath();
+        targetCtx.moveTo(pxPts[0].x, pxPts[0].y);
+        for (let i = 1; i < pxPts.length - 1; i++) {
+          targetCtx.lineTo(pxPts[i].x, pxPts[i].y);
+        }
+        targetCtx.lineTo(shaftEnd.x, shaftEnd.y);
+        targetCtx.strokeStyle = color;
+        targetCtx.lineWidth = strokeW;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.stroke();
+
+        // Draw triangular arrowhead
+        const baseX = tip.x - ux * headLen;
+        const baseY = tip.y - uy * headLen;
+        targetCtx.beginPath();
+        targetCtx.moveTo(tip.x, tip.y);
+        targetCtx.lineTo(baseX - uy * headHalfW, baseY + ux * headHalfW);
+        targetCtx.lineTo(baseX + uy * headHalfW, baseY - ux * headHalfW);
+        targetCtx.closePath();
+        targetCtx.fillStyle = color;
+        targetCtx.fill();
+
+        targetCtx.restore();
+      }
+
+      function renderBoard(now) {
+        if (typeof now !== 'number') now = performance.now();
+        if (!game.level) {
+          animFrameId = null;
+          return;
+        }
+
+        const m = boardMetrics;
+        ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+        ctx.clearRect(0, 0, m.width, m.height);
+
+        // 1. Subtle dot grid overlay
+        if (state.showGrid) {
+          const dotR = Math.max(1.4, Math.min(2.6, m.cellSize * 0.055));
+          ctx.fillStyle = '#cbd5e1';
+          for (let y = 0; y < game.level.rows; y++) {
+            for (let x = 0; x < game.level.cols; x++) {
+              const p = gridToCanvas(x, y, m);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        let needsNextFrame = false;
+
+        // 2. Active (stationary / hinting / bumping) arrows
+        for (let i = 0; i < game.activeArrows.length; i++) {
+          const arrow = game.activeArrows[i];
+          let color = '#152347';
+          let offsetX = 0;
+          let offsetY = 0;
+          let glow = 0;
+
+          // Hint pulsing blue highlight
+          if (game.hintArrowId === arrow.id) {
+            const pulse = 0.5 + 0.5 * Math.sin(((now - game.hintStartTime) / 1000) * Math.PI * 3.4);
+            color = '#2563eb';
+            glow = 8 + pulse * 12;
+            needsNextFrame = true;
+          }
+
+          // Blocked arrow coral bump-and-return animation
+          const bFx = game.blockedFX.get(arrow.id);
+          if (bFx) {
+            const elapsed = now - bFx.startTime;
+            const dur = 360;
+            if (elapsed < dur) {
+              const t = elapsed / dur;
+              const bump = Math.sin(t * Math.PI) * Math.min(10, m.cellSize * 0.22);
+              offsetX = arrow.dir.dx * bump;
+              offsetY = arrow.dir.dy * bump;
+              color = '#ef4444';
+              needsNextFrame = true;
+            } else {
+              game.blockedFX.delete(arrow.id);
+            }
+          }
+
+          // Exact blocker brief amber tint so user sees why the move was blocked
+          const blFx = game.blockerFX.get(arrow.id);
+          if (blFx) {
+            const elapsed = now - blFx.startTime;
+            if (elapsed < 420) {
+              if (!bFx) color = '#f97316';
+              needsNextFrame = true;
+            } else {
+              game.blockerFX.delete(arrow.id);
+            }
+          }
+
+          drawArrowOnCtx(ctx, arrow.pts, arrow.dir, m, { color, offsetX, offsetY, glow });
+        }
+
+        // 3. Escaping arrows gliding along their extended path
+        const stillEscaping = [];
+        for (let i = 0; i < game.escapingArrows.length; i++) {
+          const esc = game.escapingArrows[i];
+          const elapsed = now - esc.startTime;
+          const t = Math.min(1, elapsed / esc.duration);
+          // Smooth ease-in-out acceleration toward the edge
+          const eased = t < 0.35
+            ? (t * t) / 0.35
+            : 1 - Math.pow(1 - t, 2.2) * 0.65;
+          const progress = Math.min(1, t * t * 0.35 + eased * 0.65);
+          const distOffset = progress * esc.travelDist;
+          const subPts = slicePolyline(esc.extendedPts, distOffset, esc.pathLen);
+          const alpha = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+
+          drawArrowOnCtx(ctx, subPts, esc.arrow.dir, m, {
+            color: '#2563eb',
+            alpha,
+            glow: 6
+          });
+
+          if (t < 1) {
+            stillEscaping.push(esc);
+            needsNextFrame = true;
+          }
+        }
+        game.escapingArrows = stillEscaping;
+
+        if (needsNextFrame && activeScreen === 'game') {
+          animFrameId = requestAnimationFrame(renderBoard);
+        } else {
+          animFrameId = null;
+        }
+      }
+
+      function requestBoardRender() {
+        if (animFrameId !== null) return;
+        animFrameId = requestAnimationFrame(renderBoard);
+      }
+
+      /**
+       * Render miniature preview of the completed level on the Level Complete card.
+       */
+      function renderMiniPreview(level) {
+        if (!level) return;
+        const rect = previewCanvas.getBoundingClientRect();
+        const size = Math.max(120, Math.round(rect.width || 196));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        previewCanvas.width = Math.round(size * dpr);
+        previewCanvas.height = Math.round(size * dpr);
+        previewCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        previewCtx.clearRect(0, 0, size, size);
+
+        const pad = size * 0.12;
+        const spanX = Math.max(1, level.cols - 1);
+        const spanY = Math.max(1, level.rows - 1);
+        const cellSize = Math.min((size - pad * 2) / spanX, (size - pad * 2) / spanY);
+        const m = {
+          cellSize,
+          offsetX: (size - spanX * cellSize) / 2,
+          offsetY: (size - spanY * cellSize) / 2
+        };
+
+        for (let i = 0; i < level.arrows.length; i++) {
+          const a = level.arrows[i];
+          drawArrowOnCtx(previewCtx, a.pts, a.dir, m, { color: '#152347' });
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         10. HIT TESTING & TAP INTERACTION
+         ----------------------------------------------------------------------- */
+
+      /**
+       * Shortest Euclidean distance from point (px, py) to line segment (ax, ay)-(bx, by).
+       */
+      function distPointToSeg(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-9) return Math.hypot(px - ax, py - ay);
+        let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      }
+
+      /**
+       * Finds the closest active arrow within comfortable touch tolerance.
+       */
+      function hitTestArrow(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = clientX - rect.left;
+        const cy = clientY - rect.top;
+        const g = canvasToGrid(cx, cy, boardMetrics);
+        // Generous tolerance in grid units (at least 18 CSS px)
+        const maxGridDist = Math.max(0.46, 18 / Math.max(1, boardMetrics.cellSize));
+
+        let bestArrow = null;
+        let bestDist = maxGridDist;
+
+        for (let i = 0; i < game.activeArrows.length; i++) {
+          const arrow = game.activeArrows[i];
+          let minD = Infinity;
+          for (let j = 0; j < arrow.segments.length; j++) {
+            const s = arrow.segments[j];
+            const d = distPointToSeg(g.x, g.y, s.start.x, s.start.y, s.end.x, s.end.y);
+            if (d < minD) minD = d;
+          }
+          // Slightly favor tapping directly on the arrowhead
+          const headD = Math.hypot(g.x - arrow.exitPoint.x, g.y - arrow.exitPoint.y) * 0.85;
+          if (headD < minD) minD = headD;
+
+          if (minD < bestDist) {
+            bestDist = minD;
+            bestArrow = arrow;
+          }
+        }
+        return bestArrow;
+      }
+
+      /**
+       * Animates a free arrow gliding out of the board along its exit vector
+       * and immediately removes it from logical activeArrows so it stops blocking.
+       */
+      function triggerArrowEscape(arrow) {
+        const lvl = game.level;
+        const dir = arrow.dir;
+        const head = arrow.exitPoint;
+
+        // Calculate distance from head to just outside the board boundary
+        let distToEdge = 0;
+        if (dir.dx > 0) distToEdge = (lvl.cols - 1 - head.x);
+        else if (dir.dx < 0) distToEdge = head.x;
+        else if (dir.dy > 0) distToEdge = (lvl.rows - 1 - head.y);
+        else if (dir.dy < 0) distToEdge = head.y;
+
+        const pathLen = Math.max(0.5, arrow.totalLen);
+        const travelDist = distToEdge + pathLen + 2.2;
+        const extDist = travelDist + pathLen + 1;
+        const extendedPts = [
+          ...arrow.pts,
+          { x: head.x + dir.dx * extDist, y: head.y + dir.dy * extDist }
+        ];
+
+        // Remove from logical active arrows immediately
+        game.activeArrows = game.activeArrows.filter(a => a.id !== arrow.id);
+        if (game.hintArrowId === arrow.id) {
+          game.hintArrowId = null;
+        }
+        game.blockedFX.delete(arrow.id);
+        game.blockerFX.delete(arrow.id);
+
+        game.escapingArrows.push({
+          arrow,
+          extendedPts,
+          pathLen,
+          travelDist,
+          startTime: performance.now(),
+          duration: Math.min(440, Math.max(240, 210 + travelDist * 18))
+        });
+
+        playSound('escape');
+        triggerHaptic(12);
+        updateGameHUD();
+        requestBoardRender();
+
+        if (game.activeArrows.length === 0) {
+          handleLevelComplete();
+        }
+      }
+
+      function handleArrowTap(arrow) {
+        if (!arrow || game.isComplete || game.isGameOver) return;
+        game.movesMade++;
+        const blocker = findBlockingArrow(arrow, game.activeArrows);
+
+        if (!blocker) {
+          triggerArrowEscape(arrow);
+        } else {
+          // Blocked move feedback
+          const now = performance.now();
+          game.blockedFX.set(arrow.id, { startTime: now, blockerId: blocker.arrow.id });
+          if (!blocker.self) {
+            game.blockerFX.set(blocker.arrow.id, { startTime: now });
+          }
+
+          game.lives = Math.max(0, game.lives - 1);
+          playSound('blocked');
+          triggerHaptic([28, 35, 28]);
+          showToast('Path is blocked', true);
+          updateHeartsUI(true);
+          updateDebugOverlay();
+          requestBoardRender();
+
+          if (game.lives <= 0) {
+            game.isGameOver = true;
+            stopAutoSolve();
+            const tok = game.sessionToken;
+            setTimeout(() => {
+              if (game.sessionToken === tok && game.isGameOver) {
+                openModal('modal-gameover');
+              }
+            }, 340);
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (activeScreen !== 'game' || game.isComplete || game.isGameOver) return;
+        e.preventDefault();
+        const arrow = hitTestArrow(e.clientX, e.clientY);
+        if (arrow) {
+          handleArrowTap(arrow);
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         11. HINT ENGINE & TOAST FEEDBACK
+         ----------------------------------------------------------------------- */
+      function findBestHint() {
+        const freeArrows = game.activeArrows.filter(a => isArrowFree(a, game.activeArrows));
+        if (freeArrows.length === 0) return null;
+
+        // Prefer the free arrow whose removal unblocks the most other arrows
+        let best = freeArrows[0];
+        let bestUnlockCount = -1;
+
+        for (let i = 0; i < freeArrows.length; i++) {
+          const cand = freeArrows[i];
+          const withoutCand = game.activeArrows.filter(a => a.id !== cand.id);
+          let newlyFree = 0;
+          for (let j = 0; j < withoutCand.length; j++) {
+            const other = withoutCand[j];
+            if (!isArrowFree(other, game.activeArrows) && isArrowFree(other, withoutCand)) {
+              newlyFree++;
+            }
+          }
+          if (newlyFree > bestUnlockCount) {
+            bestUnlockCount = newlyFree;
+            best = cand;
+          }
+        }
+        return best;
+      }
+
+      function useHint() {
+        if (!game.level || game.isComplete || game.isGameOver) return;
+
+        // If a valid hint is already highlighted, re-pulse without showing another ad
+        if (game.hintArrowId !== null) {
+          const existing = game.activeArrows.find(a => a.id === game.hintArrowId);
+          if (existing && isArrowFree(existing, game.activeArrows)) {
+            game.hintStartTime = performance.now();
+            playSound('hint');
+            showToast('Tap the glowing blue arrow');
+            requestBoardRender();
+            return;
+          }
+        }
+
+        const best = findBestHint();
+        if (!best) {
+          showToast('No free move found', true);
+          return;
+        }
+
+        // AdMob Rewarded Policy: always show explicit opt-in dialog before playing the ad
+        openModal('modal-reward-optin');
+      }
+
+      function launchRewardedHintAd() {
+        closeModal('modal-reward-optin');
+        if (!game.level || game.isComplete || game.isGameOver) return;
+        const tok = game.sessionToken;
+        AdManager.showRewarded({
+          headerLabel: 'Rewarded Hint Ad',
+          icon: '💡',
+          title: 'Unlock Free Hint',
+          desc: 'Watch this short ad to highlight a guaranteed free arrow on the board.',
+          claimLabel: 'Reveal Hint Arrow',
+          onRewardEarned: () => {
+            if (game.sessionToken !== tok || game.isComplete || game.isGameOver) return;
+            const validMove = findBestHint();
+            if (!validMove) return;
+            game.hintArrowId = validMove.id;
+            game.hintStartTime = performance.now();
+            playSound('hint');
+            triggerHaptic(15);
+            showToast('Hint unlocked! Tap the glowing blue arrow');
+            updateGameHUD();
+            requestBoardRender();
+          },
+          onDismissed: () => {
+            showToast('Ad cancelled — no hint granted');
+          }
+        });
+      }
+
+      function showToast(msg, isCoral = false) {
+        clearTimeout(toastTimer);
+        elToast.textContent = msg;
+        elToast.className = 'toast show' + (isCoral ? ' coral' : '');
+        toastTimer = setTimeout(() => {
+          elToast.classList.remove('show');
+        }, 1600);
+      }
+
+      /* -----------------------------------------------------------------------
+         12. LEVEL LIFECYCLE, COMPLETION & CONFETTI
+         ----------------------------------------------------------------------- */
+      function stopAutoSolve() {
+        if (game.autoSolveTimer !== null) {
+          clearInterval(game.autoSolveTimer);
+          game.autoSolveTimer = null;
+        }
+      }
+
+      function startLevel(levelId) {
+        stopAutoSolve();
+        closeAllModals();
+        game.sessionToken++;
+
+        const lvl = getLevel(levelId);
+        game.level = lvl;
+        game.activeArrows = lvl.arrows.slice();
+        game.escapingArrows = [];
+        game.blockedFX.clear();
+        game.blockerFX.clear();
+        game.lives = lvl.startingLives;
+        game.hintsRemaining = lvl.startingHints;
+        game.hintArrowId = null;
+        game.isComplete = false;
+        game.isGameOver = false;
+        game.movesMade = 0;
+
+        elGameLevelLabel.textContent = `Level ${lvl.id}`;
+        elDiffPill.textContent = lvl.difficulty;
+        elDiffPill.className = `diff-pill ${lvl.diffCls}`;
+        updateGameHUD();
+        updateHeartsUI(false);
+        showScreen('game');
+        requestAnimationFrame(() => {
+          updateBoardMetrics();
+          requestBoardRender();
+        });
+      }
+
+      function handleLevelComplete() {
+        if (game.isComplete) return;
+        game.isComplete = true;
+        stopAutoSolve();
+
+        const id = game.level.id;
+        if (!state.completedLevels.includes(id)) {
+          state.completedLevels.push(id);
+        }
+        if (id >= state.highestUnlockedLevel && id < TOTAL_LEVELS) {
+          state.highestUnlockedLevel = id + 1;
+        }
+        persistSave();
+        updateMenuUI();
+
+        document.getElementById('complete-subtitle').textContent =
+          `Level ${id} (${game.level.difficulty}) cleared!`;
+        const btnNext = document.getElementById('btn-next-level');
+        btnNext.textContent = id < TOTAL_LEVELS ? `Next Level (${id + 1})` : `All ${TOTAL_LEVELS} Levels Complete!`;
+
+        const tok = game.sessionToken;
+        setTimeout(() => {
+          if (game.sessionToken !== tok) return;
+          playSound('complete');
+          triggerHaptic([20, 40, 30]);
+          showScreen('complete');
+          renderMiniPreview(game.level);
+          startConfetti();
+        }, 420);
+      }
+
+      function startConfetti() {
+        stopConfetti();
+        const rect = confettiCanvas.getBoundingClientRect();
+        const w = Math.max(200, Math.round(rect.width || 400));
+        const h = Math.max(300, Math.round(rect.height || 700));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        confettiCanvas.width = Math.round(w * dpr);
+        confettiCanvas.height = Math.round(h * dpr);
+
+        const colors = ['#ffffff', '#fde047', '#93c5fd', '#6ee7b7', '#f9a8d4', '#fca5a5'];
+        const particles = Array.from({ length: 68 }, () => ({
+          x: Math.random() * w,
+          y: -20 - Math.random() * h * 0.6,
+          vx: (Math.random() - 0.5) * 1.8,
+          vy: 2.2 + Math.random() * 2.8,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.14,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        function tick() {
+          if (activeScreen !== 'complete') {
+            stopConfetti();
+            return;
+          }
+          confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          confettiCtx.clearRect(0, 0, w, h);
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y > h + 20) {
+              p.y = -15;
+              p.x = Math.random() * w;
+            }
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            confettiCtx.restore();
+          }
+          confettiFrameId = requestAnimationFrame(tick);
+        }
+        confettiFrameId = requestAnimationFrame(tick);
+      }
+
+      function stopConfetti() {
+        if (confettiFrameId !== null) {
+          cancelAnimationFrame(confettiFrameId);
+          confettiFrameId = null;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         13. UI SYNC, NAVIGATION, LEVEL SELECT & TUTORIAL
+         ----------------------------------------------------------------------- */
+      function showScreen(name) {
+        if (activeScreen === 'complete' && name !== 'complete') {
+          stopConfetti();
+        }
+        if (activeScreen === 'game' && name !== 'game') {
+          stopAutoSolve();
+        }
+        activeScreen = name;
+        Object.keys(screens).forEach(k => {
+          screens[k].classList.toggle('active', k === name);
+        });
+        if (name === 'menu') updateMenuUI();
+        if (name === 'levels') renderLevelSelect();
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('open');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+
+      function updateMenuUI() {
+        const done = state.completedLevels.length;
+        elMenuProgress.textContent = `${done} / ${TOTAL_LEVELS} Completed`;
+        const nextPlayable = Math.min(TOTAL_LEVELS, state.highestUnlockedLevel);
+        elPlayLabel.textContent = done > 0 ? `Continue Level ${nextPlayable}` : 'Play Level 1';
+      }
+
+      function updateGameHUD() {
+        elRemainingCount.textContent = String(game.activeArrows.length);
+        elHintBadge.textContent = 'AD';
+        elBtnHint.disabled = game.activeArrows.length === 0 || game.isComplete || game.isGameOver;
+        elBtnGridToggle.classList.toggle('active-toggle', state.showGrid);
+        updateDebugOverlay();
+      }
+
+      function updateHeartsUI(animateLoss) {
+        const maxLives = game.level ? game.level.startingLives : 3;
+        elHeartsRow.innerHTML = '';
+        for (let i = 0; i < maxLives; i++) {
+          const isAlive = i < game.lives;
+          const justLost = animateLoss && i === game.lives;
+          const span = document.createElement('span');
+          span.className = 'heart-icon' + (!isAlive ? ' lost' : '') + (justLost ? ' pop-loss' : '');
+          span.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="${isAlive ? '#ef4444' : '#94a3b8'}"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+          elHeartsRow.appendChild(span);
+        }
+      }
+
+      function updateDebugOverlay() {
+        elDebugBar.classList.toggle('visible', state.debugMode);
+        if (!state.debugMode || !game.level) return;
+        const freeCount = game.activeArrows.filter(a => isArrowFree(a, game.activeArrows)).length;
+        const blockedCount = game.activeArrows.length - freeCount;
+        const depth = game.level.solution ? game.level.solution.dependencyDepth : '?';
+        elDebugStats.innerHTML =
+          `<span>L${game.level.id} (${game.level.cols}×${game.level.rows})</span>` +
+          `<span>Free: ${freeCount}</span>` +
+          `<span>Blk: ${blockedCount}</span>` +
+          `<span>Depth: ${depth}</span>`;
+      }
+
+      function syncSettingsUI() {
+        const setSw = (id, on) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.classList.toggle('on', on);
+          el.setAttribute('aria-checked', String(on));
+        };
+        setSw('toggle-sound', state.soundEnabled);
+        setSw('toggle-haptics', state.hapticsEnabled);
+        setSw('toggle-grid', state.showGrid);
+        setSw('toggle-debug', state.debugMode);
+        elBtnGridToggle.classList.toggle('active-toggle', state.showGrid);
+        updateDebugOverlay();
+      }
+
+      function renderLevelSelect() {
+        const tiers = [
+          { name: 'Easy',   cls: 'tier-easy',   start: 1,   end: 100 },
+          { name: 'Normal', cls: 'tier-normal', start: 101, end: 250 },
+          { name: 'Hard',   cls: 'tier-hard',   start: 251, end: 420 },
+          { name: 'Expert', cls: 'tier-expert', start: 421, end: 500 }
+        ];
+        const completedSet = new Set(state.completedLevels);
+        elLevelsScroll.innerHTML = '';
+
+        tiers.forEach(tier => {
+          if (currentTierFilter !== 'ALL' && currentTierFilter !== tier.name) return;
+
+          const section = document.createElement('div');
+          section.className = 'tier-section';
+
+          const header = document.createElement('div');
+          header.className = 'tier-header';
+          header.innerHTML = `<span class="tier-badge ${tier.cls}">${tier.name}</span><span class="tier-range">Levels ${tier.start}–${tier.end}</span>`;
+          section.appendChild(header);
+
+          const grid = document.createElement('div');
+          grid.className = 'levels-grid';
+
+          for (let id = tier.start; id <= tier.end; id++) {
+            const unlocked = id <= state.highestUnlockedLevel;
+            const completed = completedSet.has(id);
+            const isCurrent = id === state.highestUnlockedLevel && !completed;
+
+            const card = document.createElement('button');
+            card.className = 'level-card' +
+              (completed ? ' completed' : '') +
+              (isCurrent ? ' current' : '') +
+              (!unlocked ? ' locked' : '');
+            card.disabled = !unlocked;
+            card.setAttribute('aria-label', `Level ${id}${!unlocked ? ' locked' : completed ? ' completed' : ''}`);
+
+            let statusSvg = '';
+            if (completed) {
+              statusSvg = `<span class="level-status-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>`;
+            } else if (!unlocked) {
+              statusSvg = `<span class="level-status-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>`;
+            }
+
+            card.innerHTML = `${id}${statusSvg}`;
+            if (unlocked) {
+              card.addEventListener('click', () => {
+                gameEntryScreen = 'levels';
+                startLevel(id);
+              });
+            }
+            grid.appendChild(card);
+          }
+
+          section.appendChild(grid);
+          elLevelsScroll.appendChild(section);
+        });
+
+        // Smoothly bring the current unlocked level into view
+        requestAnimationFrame(() => {
+          const curCard = elLevelsScroll.querySelector('.level-card.current');
+          if (curCard) {
+            curCard.scrollIntoView({ block: 'center', behavior: 'auto' });
+          }
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         14. TUTORIAL CAROUSEL
+         ----------------------------------------------------------------------- */
+      const tutorialSteps = [
+        {
+          title: 'Find an arrow with a clear path',
+          desc: 'Every arrow wants to slide off the board in the direction its arrowhead points.',
+          svg: `<svg width="200" height="90" viewBox="0 0 200 90" fill="none">
+            <path d="M35 45H145" stroke="#2563EB" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="164,45 140,31 140,59" fill="#2563EB"/>
+            <circle cx="176" cy="45" r="4" fill="#93C5FD"/>
+          </svg>`
+        },
+        {
+          title: 'Avoid blocked arrows',
+          desc: 'If another arrow lies anywhere ahead of it, tapping it costs one heart. Look carefully before tapping!',
+          svg: `<svg width="200" height="90" viewBox="0 0 200 90" fill="none">
+            <path d="M36 45H108" stroke="#EF4444" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="124,45 103,33 103,57" fill="#EF4444"/>
+            <path d="M146 18V72" stroke="#152347" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="146,82 135,64 157,64" fill="#152347"/>
+          </svg>`
+        },
+        {
+          title: 'Unblock chain reactions',
+          desc: 'Removing free arrows opens escape corridors for others. Peel the puzzle apart layer by layer.',
+          svg: `<svg width="200" height="90" viewBox="0 0 200 90" fill="none">
+            <path d="M48 64V30H108" stroke="#152347" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polygon points="122,30 103,20 103,40" fill="#152347"/>
+            <path d="M142 18V66" stroke="#2563EB" stroke-width="6.5" stroke-linecap="round"/>
+            <polygon points="142,80 131,62 153,62" fill="#2563EB"/>
+          </svg>`
+        },
+        {
+          title: 'Clear every arrow to win',
+          desc: 'Use the lightbulb Hint button if you ever get stuck. Enjoy 500 calm, solver-verified puzzles!',
+          svg: `<svg width="200" height="90" viewBox="0 0 200 90" fill="none">
+            <circle cx="100" cy="45" r="30" fill="#EFF6FF" stroke="#2563EB" stroke-width="3"/>
+            <path d="M88 45L97 54L114 36" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`
+        }
+      ];
+
+      let tutIndex = 0;
+
+      function renderTutorialStep() {
+        const step = tutorialSteps[tutIndex];
+        document.getElementById('tut-visual').innerHTML = step.svg;
+        document.getElementById('tut-step-title').textContent = step.title;
+        document.getElementById('tut-step-desc').textContent = step.desc;
+        document.getElementById('btn-tut-next').textContent =
+          tutIndex === tutorialSteps.length - 1 ? 'Start Playing' : 'Next';
+
+        const dotsEl = document.getElementById('tut-dots');
+        dotsEl.innerHTML = '';
+        tutorialSteps.forEach((_, i) => {
+          const d = document.createElement('span');
+          d.className = 'tut-dot' + (i === tutIndex ? ' active' : '');
+          dotsEl.appendChild(d);
+        });
+      }
+
+      function openTutorial() {
+        tutIndex = 0;
+        renderTutorialStep();
+        openModal('modal-tutorial');
+      }
+
+      /* -----------------------------------------------------------------------
+         15. EVENT BINDINGS
+         ----------------------------------------------------------------------- */
+      // Menu actions
+      document.getElementById('btn-play-current').addEventListener('click', () => {
+        gameEntryScreen = 'menu';
+        if (!state.tutorialShown && state.completedLevels.length === 0) {
+          openTutorial();
+        } else {
+          startLevel(Math.min(TOTAL_LEVELS, state.highestUnlockedLevel));
+        }
+      });
+
+      document.getElementById('btn-open-levels').addEventListener('click', () => {
+        showScreen('levels');
+      });
+
+      document.getElementById('btn-open-tutorial').addEventListener('click', () => {
+        openTutorial();
+      });
+
+      document.getElementById('btn-open-settings-menu').addEventListener('click', () => {
+        syncSettingsUI();
+        openModal('modal-settings');
+      });
+
+      // Level select actions
+      document.getElementById('btn-levels-back').addEventListener('click', () => {
+        showScreen('menu');
+      });
+
+      document.getElementById('tier-tabs').addEventListener('click', (e) => {
+        const tab = e.target.closest('.tier-tab');
+        if (!tab) return;
+        currentTierFilter = tab.dataset.tier;
+        document.querySelectorAll('#tier-tabs .tier-tab').forEach(b => {
+          b.classList.toggle('active', b === tab);
+        });
+        renderLevelSelect();
+      });
+
+      // Gameplay actions (Back / Stop Game triggers policy-capped Interstitial Ad)
+      document.getElementById('btn-game-back').addEventListener('click', () => {
+        stopAutoSolve();
+        const dest = gameEntryScreen === 'levels' ? 'levels' : 'menu';
+        AdManager.showInterstitial(() => {
+          showScreen(dest);
+        }, { requireGameplay: true });
+      });
+
+      document.getElementById('btn-game-restart').addEventListener('click', () => {
+        if (game.level) startLevel(game.level.id);
+      });
+
+      document.getElementById('btn-game-settings').addEventListener('click', () => {
+        syncSettingsUI();
+        openModal('modal-settings');
+      });
+
+      elBtnHint.addEventListener('click', useHint);
+
+      elBtnGridToggle.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        persistSave();
+        syncSettingsUI();
+        requestBoardRender();
+      });
+
+      // QA Debug actions
+      document.getElementById('btn-debug-step').addEventListener('click', () => {
+        if (game.isComplete || game.isGameOver) return;
+        const best = findBestHint();
+        if (best) handleArrowTap(best);
+      });
+
+      document.getElementById('btn-debug-auto').addEventListener('click', () => {
+        if (game.autoSolveTimer !== null) {
+          stopAutoSolve();
+          return;
+        }
+        const tok = game.sessionToken;
+        game.autoSolveTimer = setInterval(() => {
+          if (game.sessionToken !== tok || game.isComplete || game.isGameOver || activeScreen !== 'game') {
+            stopAutoSolve();
+            return;
+          }
+          const best = findBestHint();
+          if (best) {
+            handleArrowTap(best);
+          } else {
+            stopAutoSolve();
+          }
+        }, 140);
+      });
+
+      // Level Complete actions
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        const nextId = game.level && game.level.id < TOTAL_LEVELS ? game.level.id + 1 : 1;
+        startLevel(nextId);
+      });
+
+      document.getElementById('btn-complete-menu').addEventListener('click', () => {
+        AdManager.showInterstitial(() => {
+          showScreen('menu');
+        }, { requireGameplay: false });
+      });
+
+      // Explicit Rewarded Hint Opt-In Modal bindings
+      document.getElementById('btn-reward-optin-confirm').addEventListener('click', () => {
+        launchRewardedHintAd();
+      });
+      document.getElementById('btn-reward-optin-cancel').addEventListener('click', () => {
+        closeModal('modal-reward-optin');
+      });
+
+      // Privacy & Ad Consent Modal bindings (UMP-style)
+      document.getElementById('btn-consent-personalized').addEventListener('click', () => {
+        AdManager.setConsent('personalized');
+        closeModal('modal-consent');
+        showToast('Personalized ad preference saved');
+      });
+      document.getElementById('btn-consent-nonpersonalized').addEventListener('click', () => {
+        AdManager.setConsent('non_personalized');
+        closeModal('modal-consent');
+        showToast('Non-personalized ad preference saved');
+      });
+
+      document.getElementById('btn-privacy-consent').addEventListener('click', () => {
+        closeModal('modal-settings');
+        openModal('modal-consent');
+      });
+
+      document.getElementById('btn-verify-policy').addEventListener('click', () => {
+        const out = document.getElementById('policy-audit-output');
+        out.classList.add('show');
+        const checks = AdManager.runPolicyAudit();
+        const allPass = checks.every(c => c.ok);
+        out.innerHTML =
+          `<div class="${allPass ? 'policy-badge-pass' : 'policy-badge-warn'}" style="margin-bottom:6px;">` +
+          `${allPass ? 'ALL ADMOB POLICY CHECKS PASSED' : 'ACTION NEEDED BEFORE PUBLISH'}</div>` +
+          checks.map(c => `<div>${c.ok ? '✅' : '⚠️'} ${c.label}</div>`).join('');
+      });
+
+      // Tutorial actions
+      document.getElementById('btn-tut-skip').addEventListener('click', () => {
+        state.tutorialShown = true;
+        persistSave();
+        closeModal('modal-tutorial');
+        if (activeScreen === 'menu') {
+          startLevel(Math.min(TOTAL_LEVELS, state.highestUnlockedLevel));
+        }
+      });
+
+      document.getElementById('btn-tut-next').addEventListener('click', () => {
+        if (tutIndex < tutorialSteps.length - 1) {
+          tutIndex++;
+          renderTutorialStep();
+        } else {
+          state.tutorialShown = true;
+          persistSave();
+          closeModal('modal-tutorial');
+          if (activeScreen === 'menu') {
+            startLevel(Math.min(TOTAL_LEVELS, state.highestUnlockedLevel));
+          }
+        }
+      });
+
+      // Settings actions
+      document.getElementById('btn-settings-close').addEventListener('click', () => {
+        closeModal('modal-settings');
+      });
+
+      document.getElementById('toggle-sound').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        persistSave();
+        syncSettingsUI();
+      });
+
+      document.getElementById('toggle-haptics').addEventListener('click', () => {
+        state.hapticsEnabled = !state.hapticsEnabled;
+        persistSave();
+        syncSettingsUI();
+      });
+
+      document.getElementById('toggle-grid').addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        persistSave();
+        syncSettingsUI();
+        requestBoardRender();
+      });
+
+      document.getElementById('toggle-debug').addEventListener('click', () => {
+        state.debugMode = !state.debugMode;
+        persistSave();
+        syncSettingsUI();
+      });
+
+      document.getElementById('btn-settings-tutorial').addEventListener('click', () => {
+        closeModal('modal-settings');
+        openTutorial();
+      });
+
+      document.getElementById('btn-unlock-all').addEventListener('click', () => {
+        state.highestUnlockedLevel = TOTAL_LEVELS;
+        persistSave();
+        updateMenuUI();
+        closeModal('modal-settings');
+        showScreen('levels');
+      });
+
+      // Validate All 500 Levels (chunked so the UI stays responsive)
+      const btnValidateAll = document.getElementById('btn-validate-all');
+      let isValidatingAll = false;
+      btnValidateAll.addEventListener('click', () => {
+        if (isValidatingAll) return;
+        isValidatingAll = true;
+        btnValidateAll.disabled = true;
+
+        const out = document.getElementById('validation-output');
+        out.classList.add('show');
+        const t0 = performance.now();
+        let passed = 0;
+        const failed = [];
+        let totalArrows = 0;
+        let currentId = 1;
+        const CHUNK_SIZE = 20;
+
+        function runChunk() {
+          const endId = Math.min(TOTAL_LEVELS, currentId + CHUNK_SIZE - 1);
+          for (let id = currentId; id <= endId; id++) {
+            const lvl = getLevel(id);
+            const check = solveLevel(lvl);
+            totalArrows += lvl.arrows.length;
+            if (check.solvable && check.moveSequence.length === lvl.arrows.length) {
+              passed++;
+            } else {
+              failed.push(`L${id}(${check.error || 'err'})`);
+            }
+          }
+          currentId = endId + 1;
+
+          if (currentId <= TOTAL_LEVELS) {
+            out.innerHTML = `Validating levels… <strong>${endId} / ${TOTAL_LEVELS}</strong>`;
+            setTimeout(runChunk, 0);
+          } else {
+            const ms = Math.round(performance.now() - t0);
+            isValidatingAll = false;
+            btnValidateAll.disabled = false;
+            if (failed.length === 0) {
+              out.innerHTML = `<strong style="color:#059669;">PASS: ${passed}/${TOTAL_LEVELS} levels verified solvable!</strong><br>Zero overlaps, zero self-blocks, ${totalArrows.toLocaleString()} total arrows • ${ms}ms.`;
+            } else {
+              out.innerHTML = `<strong style="color:#ef4444;">FAIL:</strong> ${failed.slice(0, 10).join(', ')}`;
+            }
+          }
+        }
+
+        runChunk();
+      });
+
+      // Reset Progress
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        openModal('modal-confirm-reset');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        closeModal('modal-confirm-reset');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state.highestUnlockedLevel = 1;
+        state.completedLevels = [];
+        state.tutorialShown = false;
+        persistSave();
+        closeAllModals();
+        showScreen('menu');
+      });
+
+      // Game Over
+      document.getElementById('btn-gameover-revive').addEventListener('click', () => {
+        const tok = game.sessionToken;
+        closeModal('modal-gameover');
+        AdManager.showRewarded({
+          headerLabel: 'Rewarded Continue Ad',
+          icon: '❤️',
+          title: 'Get +1 Extra Life',
+          desc: 'Watch this short ad to restore one heart and continue your current board.',
+          claimLabel: 'Continue with +1 Life',
+          onRewardEarned: () => {
+            if (game.sessionToken !== tok || !game.level) return;
+            game.lives = 1;
+            game.isGameOver = false;
+            updateHeartsUI(false);
+            updateGameHUD();
+            showToast('+1 Life restored!');
+            requestBoardRender();
+          },
+          onDismissed: () => {
+            if (game.sessionToken === tok && game.isGameOver) {
+              openModal('modal-gameover');
+            }
+          }
+        });
+      });
+
+      document.getElementById('btn-gameover-restart').addEventListener('click', () => {
+        if (game.level) startLevel(game.level.id);
+      });
+      document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+        closeModal('modal-gameover');
+        AdManager.showInterstitial(() => {
+          showScreen('menu');
+        }, { requireGameplay: false });
+      });
+
+      // Responsive canvas resizing
+      window.addEventListener('resize', () => {
+        if (activeScreen === 'game' && game.level) {
+          updateBoardMetrics();
+          requestBoardRender();
+        }
+      });
+
+      // Initialize UI, Privacy Consent & Banner Ad
+      updateMenuUI();
+      syncSettingsUI();
+      if (state.adConsent === 'unknown') {
+        openModal('modal-consent');
+      } else {
+        AdManager.initBanner();
+      }
+    })();
+  </script>
+</body>
+</html>
